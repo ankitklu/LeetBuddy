@@ -4,10 +4,40 @@ type LeetCodeUser = { username: string; avatar: string; ranking: number }
 
 function IndexSidePanel() {
   const [leetcodeUser, setLeetCodeUser] = useState<LeetCodeUser | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    fetchLeetCodeUser()
+    // Try to restore user from storage first, then check current login status
+    const initializeUser = async () => {
+      await restoreUserFromStorage()
+      await fetchLeetCodeUser()
+      setIsLoading(false)
+    }
+    initializeUser()
   }, [])
+
+  const restoreUserFromStorage = async () => {
+    try {
+      if (typeof chrome !== "undefined" && chrome.storage) {
+        const result = await chrome.storage.local.get(["leetcodeUser"])
+        if (result.leetcodeUser) {
+          setLeetCodeUser(result.leetcodeUser)
+        }
+      }
+    } catch (e) {
+      // noop
+    }
+  }
+
+  const saveUserToStorage = async (user: LeetCodeUser) => {
+    try {
+      if (typeof chrome !== "undefined" && chrome.storage) {
+        await chrome.storage.local.set({ leetcodeUser: user })
+      }
+    } catch (e) {
+      // noop
+    }
+  }
 
   const openLeetCodeLogin = () => {
     const loginUrl = "https://leetcode.com/accounts/login/"
@@ -57,6 +87,7 @@ function IndexSidePanel() {
           ranking: user.profile?.ranking ?? 0
         }
         setLeetCodeUser(formatted)
+        saveUserToStorage(formatted)
         return formatted
       }
     } catch (e) {
@@ -75,24 +106,35 @@ function IndexSidePanel() {
   }
 
   if (leetcodeUser) {
-    return (
-      <div className="p-4 w-[300px] bg-[#1a1a1a] text-white rounded-lg">
+  return (
+      <div className=" h-screen p-4 w-screen bg-[#1a1a1a] text-white rounded-lg">
         <div className="flex items-center gap-3">
           <img
             src={leetcodeUser.avatar}
             alt="Profile"
             className="w-12 h-12 rounded-full border border-yellow-400"
           />
-          <div>
+      <div>
             <h2 className="text-lg font-semibold">{leetcodeUser.username}</h2>
             <p className="text-sm text-gray-400">Ranking #{leetcodeUser.ranking}</p>
           </div>
+        </div>
+    </div>
+  )
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-[#1a1a1a] text-white">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-400 mx-auto mb-2"></div>
+          <p>Loading...</p>
         </div>
       </div>
     )
   }
 
-  return <LeetCodeLogin onLogin={openLeetCodeLogin} />
+  return <LeetCodeLogin onLogin={openLeetCodeLogin} /> 
 }
 
 
