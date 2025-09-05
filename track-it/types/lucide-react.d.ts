@@ -6,6 +6,10 @@ declare module "lucide-react" {
     strokeWidth?: number | string
   }
   export const LogIn: React.FC<IconProps>
+  export const User: React.FC<IconProps>
+  export const BarChart2: React.FC<IconProps>
+  export const BookOpen: React.FC<IconProps>
+  export const Bell: React.FC<IconProps>
 }
 
 

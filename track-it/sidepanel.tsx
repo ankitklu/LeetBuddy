@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react"
+import { User, BarChart2, BookOpen, Bell } from "lucide-react"
 import LeetCodeLogin from "./components/LeetCodeLogin"
 type LeetCodeUser = { username: string; avatar: string; ranking: number }
 
 function IndexSidePanel() {
   const [leetcodeUser, setLeetCodeUser] = useState<LeetCodeUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState<"profile" | "stats" | "practice" | "reminders">("profile")
 
   useEffect(() => {
     // Try to restore user from storage first, then check current login status
@@ -106,21 +108,79 @@ function IndexSidePanel() {
   }
 
   if (leetcodeUser) {
-  return (
-      <div className=" h-screen p-4 w-screen bg-[#1a1a1a] text-white rounded-lg">
-        <div className="flex items-center gap-3">
-          <img
-            src={leetcodeUser.avatar}
-            alt="Profile"
-            className="w-12 h-12 rounded-full border border-yellow-400"
-          />
-      <div>
-            <h2 className="text-lg font-semibold">{leetcodeUser.username}</h2>
-            <p className="text-sm text-gray-400">Ranking #{leetcodeUser.ranking}</p>
+    return (
+      <div className="h-screen w-[100%] bg-gray-950 text-gray-200">
+        <div className="p-4 bg-gray-950">
+          <div className="flex items-center gap-3 mb-4">
+            <img
+              src={leetcodeUser.avatar}
+              alt="Profile"
+              className="w-12 h-12 rounded-full border border-yellow-400"
+            />
+            <div>
+              <h2 className="text-lg font-semibold">{leetcodeUser.username}</h2>
+              <p className="text-sm text-gray-400">Ranking #{leetcodeUser.ranking}</p>
+            </div>
+          </div>
+
+          <div className="flex justify-start gap-3 mb-2 ml-2">
+            {[{ id: "profile", label: "Profile", icon: <User size={18} /> },
+            { id: "stats", label: "Stats", icon: <BarChart2 size={18} /> },
+            { id: "practice", label: "Practice Sessions", icon: <BookOpen size={18} /> },
+            { id: "reminders", label: "Reminders", icon: <Bell size={18} /> }].map((item: any) => (
+              <button
+                key={item.id}
+                title={item.label}
+                aria-label={item.label}
+                className={`-ml-[0.5px] flex items-center justify-center w-12 h-12 transition-all duration-150 ease-out
+    ${activeTab === item.id
+                    ? "bg-gray-800 text-white rounded-t-2xl"
+                    : "bg-transparent text-yellow-400 hover:bg-gray-800 rounded-2xl"
+                  }`}
+                onClick={() => setActiveTab(item.id)}
+              >
+                <span
+                  className={`transition-all duration-200 ease-out
+      ${activeTab === item.id
+                      ? "scale-125 drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]"
+                      : "scale-100"
+                    }`}
+                >
+                  {item.icon}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div className="p-1 -mt-3 -ml-4 -mr-4">
+            {activeTab === "profile" && (
+              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[82vh] shadow-lg w-[100%]">
+                <h3 className="text-sm font-semibold text-yellow-400 mb-2">Profile</h3>
+                <p className="text-gray-300 text-sm">👤 Your profile info goes here</p>
+              </div>
+            )}
+            {activeTab === "stats" && (
+              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg">
+                <h3 className="text-sm font-semibold text-yellow-400 mb-2">Stats</h3>
+                <p className="text-gray-300 text-sm">📊 This is stats</p>
+              </div>
+            )}
+            {activeTab === "practice" && (
+              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg">
+                <h3 className="text-sm font-semibold text-yellow-400 mb-2">Practice Sessions</h3>
+                <p className="text-gray-300 text-sm">📘 Practice session manager</p>
+              </div>
+            )}
+            {activeTab === "reminders" && (
+              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg">
+                <h3 className="text-sm font-semibold text-yellow-400 mb-2">Reminders</h3>
+                <p className="text-gray-300 text-sm">⏰ Set reminders</p>
+              </div>
+            )}
           </div>
         </div>
-    </div>
-  )
+      </div>
+    )
   }
 
   if (isLoading) {
@@ -134,7 +194,7 @@ function IndexSidePanel() {
     )
   }
 
-  return <LeetCodeLogin onLogin={openLeetCodeLogin} /> 
+  return <LeetCodeLogin onLogin={openLeetCodeLogin} />
 }
 
 
