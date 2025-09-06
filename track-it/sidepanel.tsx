@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { User, BarChart2, BookOpen, Bell } from "lucide-react"
 import LeetCodeLogin from "./components/LeetCodeLogin"
+import SessionTab from "~components/SessionTab";
 type LeetCodeUser = { username: string; avatar: string; ranking: number }
 
 function IndexSidePanel() {
@@ -173,8 +174,9 @@ function IndexSidePanel() {
             )}
             {activeTab === "reminders" && (
               <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg">
-                <h3 className="text-sm font-semibold text-yellow-400 mb-2">Reminders</h3>
-                <p className="text-gray-300 text-sm">⏰ Set reminders</p>
+                {/* <h3 className="text-sm font-semibold text-yellow-400 mb-2">Reminders</h3>
+                <p className="text-gray-300 text-sm">⏰ Set reminders</p> */}
+                <SessionTab/>
               </div>
             )}
           </div>
