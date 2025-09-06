@@ -2,6 +2,7 @@ require("dotenv").config()
 const express = require("express")
 const mongoose = require("mongoose")
 const cors = require("cors")
+const sessionRoutes = require("./routes/sessionRoutes")
 
 const app = express()
 app.use(cors())
@@ -19,6 +20,8 @@ mongoose.connect(MONGO_URI, {
 })
 .then(() => console.log("✅ MongoDB connected"))
 .catch((err) => console.error("❌ MongoDB connection error:", err))
+
+app.use("/api/sessions", sessionRoutes)
 
 const PORT = process.env.PORT || 4000
 app.listen(PORT, () => {
