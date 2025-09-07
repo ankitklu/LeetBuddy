@@ -1,13 +1,22 @@
-import { useState, useEffect } from "react"
-import { User, BarChart2, BookOpen, Bell } from "lucide-react"
+import { BarChart2, Bell, BookOpen, User } from "lucide-react"
+import { useEffect, useState } from "react"
+
+import SessionTab from "~components/SessionTab"
+
 import LeetCodeLogin from "./components/LeetCodeLogin"
-import SessionTab from "~components/SessionTab";
+
 type LeetCodeUser = { username: string; avatar: string; ranking: number }
 
 function IndexSidePanel() {
+  const [title, setTitle] = useState("")
+  const [verdict, setVerdict] = useState("")
+  const [attempts, setAttempts] = useState(0)
+
   const [leetcodeUser, setLeetCodeUser] = useState<LeetCodeUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<"profile" | "stats" | "practice" | "reminders">("profile")
+  const [activeTab, setActiveTab] = useState<
+    "profile" | "stats" | "practice" | "reminders"
+  >("profile")
 
   useEffect(() => {
     // Try to restore user from storage first, then check current login status
@@ -18,6 +27,27 @@ function IndexSidePanel() {
     }
     initializeUser()
   }, [])
+
+  useEffect(() => {
+  const listener = (msg: any) => {
+    console.log("📥 Sidepanel got:", msg)
+
+    if (msg.type === "QUESTION_INFO") {
+      setTitle(msg.title)
+    }
+
+    if (msg.type === "VERDICT") {
+      setVerdict(msg.verdict)
+      if (typeof msg.attempts !== "undefined") {
+        setAttempts(msg.attempts)
+      }
+    }
+  }
+
+  chrome.runtime.onMessage.addListener(listener)
+  return () => chrome.runtime.onMessage.removeListener(listener)
+}, [])
+
 
   const restoreUserFromStorage = async () => {
     try {
@@ -55,9 +85,12 @@ function IndexSidePanel() {
   const fetchLeetCodeUser = async (): Promise<LeetCodeUser | null> => {
     try {
       // First, get current username from LeetCode REST API
-      const meResp = await fetch("https://leetcode.com/api/problems/algorithms/", {
-        credentials: "include"
-      })
+      const meResp = await fetch(
+        "https://leetcode.com/api/problems/algorithms/",
+        {
+          credentials: "include"
+        }
+      )
       if (!meResp.ok) return null
       const meJson = await meResp.json()
       const username = meJson?.user_name || meJson?.userName || meJson?.username
@@ -99,7 +132,10 @@ function IndexSidePanel() {
     return null
   }
 
-  const checkLoginWithTimeout = async (timeoutMs = 15000, intervalMs = 1000) => {
+  const checkLoginWithTimeout = async (
+    timeoutMs = 15000,
+    intervalMs = 1000
+  ) => {
     const start = Date.now()
     while (Date.now() - start < timeoutMs) {
       const name = await fetchLeetCodeUser()
@@ -120,33 +156,41 @@ function IndexSidePanel() {
             />
             <div>
               <h2 className="text-lg font-semibold">{leetcodeUser.username}</h2>
-              <p className="text-sm text-gray-400">Ranking #{leetcodeUser.ranking}</p>
+              <p className="text-sm text-gray-400">
+                Ranking #{leetcodeUser.ranking}
+              </p>
             </div>
           </div>
 
           <div className="flex justify-start gap-3 mb-2 ml-2">
-            {[{ id: "profile", label: "Profile", icon: <User size={18} /> },
-            { id: "stats", label: "Stats", icon: <BarChart2 size={18} /> },
-            { id: "practice", label: "Practice Sessions", icon: <BookOpen size={18} /> },
-            { id: "reminders", label: "Reminders", icon: <Bell size={18} /> }].map((item: any) => (
+            {[
+              { id: "profile", label: "Profile", icon: <User size={18} /> },
+              { id: "stats", label: "Stats", icon: <BarChart2 size={18} /> },
+              {
+                id: "practice",
+                label: "Practice Sessions",
+                icon: <BookOpen size={18} />
+              },
+              { id: "reminders", label: "Reminders", icon: <Bell size={18} /> }
+            ].map((item: any) => (
               <button
                 key={item.id}
                 title={item.label}
                 aria-label={item.label}
                 className={`-ml-[0.5px] flex items-center justify-center w-12 h-12 transition-all duration-150 ease-out
-    ${activeTab === item.id
-                    ? "bg-gray-800 text-white rounded-t-2xl"
-                    : "bg-transparent text-yellow-400 hover:bg-gray-800 rounded-2xl"
-                  }`}
-                onClick={() => setActiveTab(item.id)}
-              >
+    ${
+      activeTab === item.id
+        ? "bg-gray-800 text-white rounded-t-2xl"
+        : "bg-transparent text-yellow-400 hover:bg-gray-800 rounded-2xl"
+    }`}
+                onClick={() => setActiveTab(item.id)}>
                 <span
                   className={`transition-all duration-200 ease-out
-      ${activeTab === item.id
-                      ? "scale-125 drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]"
-                      : "scale-100"
-                    }`}
-                >
+      ${
+        activeTab === item.id
+          ? "scale-125 drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]"
+          : "scale-100"
+      }`}>
                   {item.icon}
                 </span>
               </button>
@@ -156,27 +200,46 @@ function IndexSidePanel() {
           <div className="p-1 -mt-3 -ml-4 -mr-4">
             {activeTab === "profile" && (
               <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[82vh] shadow-lg w-[100%]">
-                <h3 className="text-sm font-semibold text-yellow-400 mb-2">Profile</h3>
-                <p className="text-gray-300 text-sm">👤 Your profile info goes here</p>
+                <h3 className="text-sm font-semibold text-yellow-400 mb-2">
+                  Profile
+                </h3>
+                <p className="text-gray-300 text-sm">
+                  👤 Your profile info goes here
+                </p>
+                <div style={{ padding: "1rem" }}>
+                  <h2>LeetCode Tracker</h2>
+                  <p>
+                    <b>Question:</b> {title || "—"}
+                  </p>
+                  <p>
+                    <b>Verdict:</b> {verdict || "—"}
+                  </p>
+                </div>
               </div>
             )}
             {activeTab === "stats" && (
               <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg">
-                <h3 className="text-sm font-semibold text-yellow-400 mb-2">Stats</h3>
+                <h3 className="text-sm font-semibold text-yellow-400 mb-2">
+                  Stats
+                </h3>
                 <p className="text-gray-300 text-sm">📊 This is stats</p>
               </div>
             )}
             {activeTab === "practice" && (
               <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg">
-                <h3 className="text-sm font-semibold text-yellow-400 mb-2">Practice Sessions</h3>
-                <p className="text-gray-300 text-sm">📘 Practice session manager</p>
+                <h3 className="text-sm font-semibold text-yellow-400 mb-2">
+                  Practice Sessions
+                </h3>
+                <p className="text-gray-300 text-sm">
+                  📘 Practice session manager
+                </p>
               </div>
             )}
             {activeTab === "reminders" && (
               <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg">
                 {/* <h3 className="text-sm font-semibold text-yellow-400 mb-2">Reminders</h3>
                 <p className="text-gray-300 text-sm">⏰ Set reminders</p> */}
-                <SessionTab/>
+                <SessionTab />
               </div>
             )}
           </div>
@@ -198,6 +261,5 @@ function IndexSidePanel() {
 
   return <LeetCodeLogin onLogin={openLeetCodeLogin} />
 }
-
 
 export default IndexSidePanel

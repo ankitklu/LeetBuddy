@@ -30,7 +30,21 @@
   },
   "manifest": {
     "host_permissions": [
-      "https://*/*"
+      "https://leetcode.com/*"
+    ],
+    "web_accessible_resources": [
+    {
+      "resources": ["inject-fetch.js"],
+      "matches": ["https://leetcode.com/*"]
+    }
+  ]
+  },
+  "plasmo": {
+    "content_scripts": [
+      {
+        "matches": ["https://leetcode.com/*"],
+        "js": ["content.tsx"]
+      }
     ]
   }
 }
