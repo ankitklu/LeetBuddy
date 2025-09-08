@@ -1,4 +1,4 @@
-import { BarChart2, Bell, BookOpen, User } from "lucide-react"
+import { BarChart2, Bell, BookOpen, User, SparkleIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import SessionTab from "~components/SessionTab"
@@ -15,7 +15,7 @@ function IndexSidePanel() {
   const [leetcodeUser, setLeetCodeUser] = useState<LeetCodeUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<
-    "profile" | "stats" | "practice" | "reminders"
+    "profile" | "stats" | "practice" | "reminders" | "ai"
   >("profile")
 
   useEffect(() => {
@@ -32,15 +32,13 @@ function IndexSidePanel() {
   const listener = (msg: any) => {
     console.log("📥 Sidepanel got:", msg)
 
-    if (msg.type === "QUESTION_INFO") {
-      setTitle(msg.title)
-    }
-
+    if (msg.type === "QUESTION_INFO") setTitle(msg.title)
     if (msg.type === "VERDICT") {
       setVerdict(msg.verdict)
-      if (typeof msg.attempts !== "undefined") {
-        setAttempts(msg.attempts)
-      }
+      if (msg.attempts) setAttempts(msg.attempts)
+    }
+    if (msg.type === "OPEN_AI_TAB") {
+      setActiveTab("ai")   // 👈 switch to AI Assistant tab
     }
   }
 
@@ -172,6 +170,7 @@ function IndexSidePanel() {
                 icon: <BookOpen size={18} />
               },
               { id: "reminders", label: "Reminders", icon: <Bell size={18} /> }
+              ,{ id: "ai", label: "Ai", icon: <SparkleIcon size={18} />}
             ].map((item: any) => (
               <button
                 key={item.id}
@@ -180,8 +179,8 @@ function IndexSidePanel() {
                 className={`-ml-[0.5px] flex items-center justify-center w-12 h-12 transition-all duration-150 ease-out
     ${
       activeTab === item.id
-        ? "bg-gray-800 text-white rounded-t-2xl"
-        : "bg-transparent text-yellow-400 hover:bg-gray-800 rounded-2xl"
+        ? "bg-gray-800 text-yellow-400 rounded-t-2xl"
+        : "bg-transparent text-white hover:bg-gray-800 rounded-2xl"
     }`}
                 onClick={() => setActiveTab(item.id)}>
                 <span
@@ -240,6 +239,16 @@ function IndexSidePanel() {
                 {/* <h3 className="text-sm font-semibold text-yellow-400 mb-2">Reminders</h3>
                 <p className="text-gray-300 text-sm">⏰ Set reminders</p> */}
                 <SessionTab />
+              </div>
+            )}
+            {activeTab === "ai" && (
+              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg">
+                <h3 className="text-sm font-semibold text-yellow-400 mb-2">
+                  AI Assistant
+                </h3>
+                <p className="text-gray-300 text-sm">
+                  
+                </p>
               </div>
             )}
           </div>

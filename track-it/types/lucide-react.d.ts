@@ -10,6 +10,10 @@ declare module "lucide-react" {
   export const BarChart2: React.FC<IconProps>
   export const BookOpen: React.FC<IconProps>
   export const Bell: React.FC<IconProps>
+  export const ChevronRight: React.FC<IconProps>
+  export const ChevronUp: React.FC<IconProps>
+  export const ChevronDown: React.FC<IconProps>
+  export const SparkleIcon: React.FC<IconProps>
 }
 
 
