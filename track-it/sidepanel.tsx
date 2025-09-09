@@ -4,9 +4,11 @@ import { useEffect, useState } from "react"
 import SessionTab from "~components/SessionTab"
 
 import LeetCodeLogin from "./components/LeetCodeLogin"
+import AITab from "./components/AITab"
+
 
 type LeetCodeUser = { username: string; avatar: string; ranking: number }
-
+console.log("Sidepanel script loaded")
 function IndexSidePanel() {
 
   const [aiContext, setAiContext] = useState<{ description: string; code: string }>({ description: "", code: "" })
@@ -251,7 +253,7 @@ function IndexSidePanel() {
             )}
             {activeTab === "ai" && (
               <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[82vh] shadow-lg w-[100%] overflow-y-auto">
-                <h3 className="text-sm font-semibold text-yellow-400 mb-4">
+                {/* <h3 className="text-sm font-semibold text-yellow-400 mb-4">
                   🤖 AI Assistant
                 </h3>
 
@@ -263,7 +265,8 @@ function IndexSidePanel() {
                 <h4 className="text-gray-200 font-semibold mb-2">💻 Your Code</h4>
                 <pre className="bg-black text-green-400 text-xs p-3 rounded-md overflow-x-auto">
                   {aiContext.code || "// No code found"}
-                </pre>
+                </pre> */}
+                <AITab description={aiContext.description} code={aiContext.code} />
               </div>
             )}
           </div>
