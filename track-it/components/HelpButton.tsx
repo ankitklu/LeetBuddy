@@ -2,6 +2,37 @@ import { useState, useRef, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { ChevronRight, ChevronDown } from "lucide-react"
 
+function getQuestionContext() {
+  let desc = ""
+
+  const descEl = document.querySelector("div[data-track-load='description_content']")
+  if (descEl) {
+    desc = descEl.textContent?.trim() || ""
+  }
+
+  if (!desc) {
+    const article = document.querySelector("#qd-content article")
+    if (article) {
+      desc = article.textContent?.trim() || ""
+    }
+  }
+
+  let code = ""
+  const codeEditor = document.querySelector(".monaco-editor textarea") as HTMLTextAreaElement
+  if (codeEditor) {
+    code = codeEditor.value
+  }
+
+  console.log("Extracted description:", desc.slice(0, 200))
+  console.log("Extracted code:", code.slice(0, 100))
+
+  return { description: desc, code }
+}
+
+
+
+
+
 export default function HelpButton() {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState({ top: 0, left: 0 })
@@ -15,7 +46,7 @@ export default function HelpButton() {
     }
   }, [open])
 
-  // Close dropdown if clicking outside
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -49,12 +80,17 @@ export default function HelpButton() {
       <button
         className="w-full text-left px-3 py-2 rounded-md hover:bg-gray-800 text-sm transition"
         onClick={() => {
-          chrome.runtime.sendMessage({ type: "OPEN_AI_TAB" })
-          setOpen(false) // close dropdown after click
+          const detail = getQuestionContext()
+          chrome.runtime.sendMessage({
+            type: "OPEN_AI_TAB",
+            ...detail
+          })
+          setOpen(false)
         }}
+
       >
-  🤖 Ask AI
-</button>
+        🤖 Ask AI
+      </button>
     </div>
   )
 

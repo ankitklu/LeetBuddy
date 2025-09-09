@@ -8,6 +8,10 @@ import LeetCodeLogin from "./components/LeetCodeLogin"
 type LeetCodeUser = { username: string; avatar: string; ranking: number }
 
 function IndexSidePanel() {
+
+  const [aiContext, setAiContext] = useState<{ description: string; code: string }>({ description: "", code: "" })
+
+
   const [title, setTitle] = useState("")
   const [verdict, setVerdict] = useState("")
   const [attempts, setAttempts] = useState(0)
@@ -38,7 +42,11 @@ function IndexSidePanel() {
       if (msg.attempts) setAttempts(msg.attempts)
     }
     if (msg.type === "OPEN_AI_TAB") {
-      setActiveTab("ai")   // 👈 switch to AI Assistant tab
+      setActiveTab("ai")
+      setAiContext({
+        description: msg.description || "",
+        code: msg.code || ""
+      })
     }
   }
 
@@ -242,13 +250,20 @@ function IndexSidePanel() {
               </div>
             )}
             {activeTab === "ai" && (
-              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg">
-                <h3 className="text-sm font-semibold text-yellow-400 mb-2">
-                  AI Assistant
+              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[82vh] shadow-lg w-[100%] overflow-y-auto">
+                <h3 className="text-sm font-semibold text-yellow-400 mb-4">
+                  🤖 AI Assistant
                 </h3>
-                <p className="text-gray-300 text-sm">
-                  
+
+                <h4 className="text-gray-200 font-semibold mb-2">📖 Question Description</h4>
+                <p className="text-gray-300 text-sm whitespace-pre-line mb-4">
+                  {aiContext.description || "No description found"}
                 </p>
+
+                <h4 className="text-gray-200 font-semibold mb-2">💻 Your Code</h4>
+                <pre className="bg-black text-green-400 text-xs p-3 rounded-md overflow-x-auto">
+                  {aiContext.code || "// No code found"}
+                </pre>
               </div>
             )}
           </div>
