@@ -12,6 +12,8 @@ console.log("Sidepanel script loaded")
 function IndexSidePanel() {
 
   const [aiContext, setAiContext] = useState<{ description: string; code: string }>({ description: "", code: "" })
+  const [aiAnswer, setAiAnswer] = useState("")
+
 
 
   const [title, setTitle] = useState("")
@@ -44,12 +46,31 @@ function IndexSidePanel() {
       if (msg.attempts) setAttempts(msg.attempts)
     }
     if (msg.type === "OPEN_AI_TAB") {
-      setActiveTab("ai")
-      setAiContext({
-        description: msg.description || "",
-        code: msg.code || ""
-      })
-    }
+  setActiveTab("ai")
+  setAiContext({
+    description: msg.description || "",
+    code: msg.code || ""
+  })
+
+  // ✨ Call backend to fetch AI response
+  fetch("http://localhost:4000/api/ask-ai", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      description: msg.description,
+      code: msg.code
+    })
+  })
+    .then((res) => res.json())
+    .then((data) => {
+      setAiAnswer(data.answer || "⚠️ No response from AI")
+    })
+    .catch((err) => {
+      console.error("AI fetch error:", err)
+      setAiAnswer("❌ Failed to fetch AI response")
+    })
+}
+
   }
 
   chrome.runtime.onMessage.addListener(listener)
@@ -266,7 +287,7 @@ function IndexSidePanel() {
                 <pre className="bg-black text-green-400 text-xs p-3 rounded-md overflow-x-auto">
                   {aiContext.code || "// No code found"}
                 </pre> */}
-                <AITab description={aiContext.description} code={aiContext.code} />
+                <AITab description={aiContext.description} code={aiContext.code} aiAnswer={aiAnswer} />
               </div>
             )}
           </div>
