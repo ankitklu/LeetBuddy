@@ -8,7 +8,7 @@ type AITabProps = {
 
 export default function AITab({ description, code, aiAnswer }: AITabProps) {
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[82vh] shadow-lg w-[100%] overflow-y-auto">
+    <div className="rounded-xl border border-gray-800 bg-gray-800 min-h-[82vh] shadow-lg w-[100%] overflow-y-auto">
       <h3 className="text-sm font-semibold text-yellow-400 mb-4">
         🤖 AI Assistant
       </h3>

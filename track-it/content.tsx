@@ -2,7 +2,7 @@ declare const chrome: any;
 
 import React from "react"
 import { createRoot } from "react-dom/client"
-import HelpButton from "./components/HelpButton" 
+import HelpButton from "./components/HelpButton"
 
 console.log("Content script loaded")
 

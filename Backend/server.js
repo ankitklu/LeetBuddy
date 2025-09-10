@@ -32,7 +32,7 @@ const GEMINI_URL =
   const DPROMPT = `
   You are an AI coding assistant for LeetCode problems.
   Given the problem description and user’s attempt, analyze it and generate a correct,
-  optimized solution in the same language. Just generte the code nothing else.
+  optimized solution in the same language. Just generte the code nothing else. Strictly, do not include any triple backticks.
   `
 
   // ---- Routes ----
