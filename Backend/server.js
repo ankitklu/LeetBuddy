@@ -29,11 +29,17 @@ const GEMINI_URL =
   const API_KEY = process.env.GEMINI_API_KEY
 
   // ---- Predefined Prompt ----
-  const DPROMPT = `
-  You are an AI coding assistant for LeetCode problems.
-  Given the problem description and user’s attempt, analyze it and generate a correct,
-  optimized solution in the same language. Just generte the code nothing else. Strictly, do not include any triple backticks.
-  `
+ const DPROMPT = `
+You are an AI coding assistant for LeetCode problems.
+
+Given the problem description and the user's attempt, generate only the corrected and optimized solution in the same programming language.
+
+⚠️ Rules:
+- Output only the code.
+- Do NOT include any explanations, comments, markdown, or triple backticks.
+- The response must be valid, runnable code only.
+`
+
 
   // ---- Routes ----
   app.post("/api/ask-ai", async (req, res) => {
@@ -52,26 +58,30 @@ const GEMINI_URL =
   ${code}`
 
     try {
-      const geminiRes = await fetch(`${GEMINI_URL}?key=${API_KEY}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: fullPrompt }] }]
-        })
-      })
+  const geminiRes = await fetch(`${GEMINI_URL}?key=${API_KEY}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: fullPrompt }] }]
+    })
+  })
 
-      const json = await geminiRes.json()
-      console.log("Gemini response:", JSON.stringify(json, null, 2))
+  const json = await geminiRes.json()
+  console.log("Gemini raw response:", JSON.stringify(json, null, 2))
 
-      const answer =
-        json?.candidates?.[0]?.content?.parts?.[0]?.text ||
-        "⚠️ No response from Gemini"
+  let aiAnswer =
+    json?.candidates?.[0]?.content?.parts?.[0]?.text ||
+    "⚠️ No response from Gemini"
 
-      res.json({ answer })
-    } catch (err) {
-      console.error("Gemini API error:", err)
-      res.status(500).json({ error: "AI request failed" })
-    }
+  // 🧹 remove triple backticks and language hints
+  aiAnswer = aiAnswer.replace(/```[a-z]*\n?/gi, "").replace(/```/g, "").trim()
+
+  res.json({ answer: aiAnswer })
+} catch (err) {
+  console.error("Gemini API error:", err)
+  res.status(500).json({ error: "AI request failed" })
+}
+
   })
 
 

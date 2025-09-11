@@ -14,6 +14,9 @@ declare module "lucide-react" {
   export const ChevronUp: React.FC<IconProps>
   export const ChevronDown: React.FC<IconProps>
   export const SparkleIcon: React.FC<IconProps>
+  export const Play: React.FC<IconProps>
+  export const Copy: React.FC<IconProps>
+  export const Check: React.FC<IconProps>
 }
 
 

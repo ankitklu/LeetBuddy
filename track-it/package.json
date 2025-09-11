@@ -37,7 +37,8 @@
       "resources": ["inject-fetch.js"],
       "matches": ["https://leetcode.com/*"]
     }
-  ]
+  ],
+  "permissions": ["scripting", "activeTab", "clipboardWrite"]
   },
   "plasmo": {
     "content_scripts": [

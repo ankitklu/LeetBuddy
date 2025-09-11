@@ -65,3 +65,49 @@ function injectHelpButton() {
     console.log("React HelpButton injected beside Save")
   }
 }
+
+// ---- Listen for APPLY_CODE messages ----
+chrome.runtime.onMessage.addListener((msg: any) => {
+  if (msg.type === "APPLY_CODE") {
+    console.log("📝 Content script received APPLY_CODE:", msg.code)
+
+    try {
+      const monaco = (window as any).monaco
+      if (monaco?.editor) {
+        // 1. Try to get active editor instance
+        const editors =
+          monaco.editor.getEditors?.() || // some versions expose getEditors
+          (monaco.editor.getModels ? [monaco.editor.getModels()[0]] : [])
+
+        if (editors && editors.length > 0) {
+          const editor = editors[0]
+
+          if (editor.setValue) {
+            editor.setValue(msg.code)
+            console.log("✅ Code applied via monaco editor instance")
+          } else if (editor.getValue && editor.setValue) {
+            editor.setValue(msg.code)
+            console.log("✅ Code applied via monaco model")
+          }
+          return
+        }
+      }
+
+      // 2. Fallback: simulate paste into hidden textarea
+      const textarea = document.querySelector(
+        '.view-lines textarea'
+      ) as HTMLTextAreaElement
+      if (textarea) {
+        textarea.value = msg.code
+        textarea.dispatchEvent(new Event("input", { bubbles: true }))
+        textarea.focus()
+        console.log("✅ Code applied via textarea fallback")
+        return
+      }
+
+      console.warn("⚠️ Could not find editor or textarea to insert code")
+    } catch (err) {
+      console.error("❌ Failed to insert code", err)
+    }
+  }
+})
