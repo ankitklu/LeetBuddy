@@ -3,6 +3,7 @@ const express = require("express")
 const mongoose = require("mongoose")
 const cors = require("cors")
 const sessionRoutes = require("./routes/sessionRoutes")
+const userRoutes = require("./routes/userRoutes.js")
 
 const app = express()
 app.use(cors())
@@ -22,6 +23,7 @@ mongoose.connect(MONGO_URI, {
 .catch((err) => console.error("❌ MongoDB connection error:", err))
 
 app.use("/api/sessions", sessionRoutes)
+app.use("/api/users", userRoutes)  
 
 const GEMINI_URL =
   process.env.GEMINI_URL ||
