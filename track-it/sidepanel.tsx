@@ -146,15 +146,24 @@ function IndexSidePanel() {
       const json = await resp.json()
       const user = json?.data?.matchedUser
       if (user) {
-        const formatted: LeetCodeUser = {
-          username: user.username,
-          avatar: user.profile?.userAvatar ?? "",
-          ranking: user.profile?.ranking ?? 0
-        }
-        setLeetCodeUser(formatted)
-        saveUserToStorage(formatted)
-        return formatted
-      }
+  const formatted: LeetCodeUser = {
+    username: user.username,
+    avatar: user.profile?.userAvatar ?? "",
+    ranking: user.profile?.ranking ?? 0
+  }
+  setLeetCodeUser(formatted)
+  saveUserToStorage(formatted)
+
+  // ⬇️ Create or get user in backend DB
+  await fetch("http://localhost:4000/api/users/create-or-get", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(formatted)
+  })
+
+  return formatted
+}
+
     } catch (e) {
       // noop
     }
