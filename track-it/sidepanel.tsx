@@ -5,6 +5,7 @@ import SessionTab from "~components/SessionTab"
 
 import LeetCodeLogin from "./components/LeetCodeLogin"
 import AITab from "./components/AITab"
+import PracticeSessions from "./components/Sessions/PracticeSessions"
 
 
 type LeetCodeUser = { username: string; avatar: string; ranking: number }
@@ -184,7 +185,7 @@ function IndexSidePanel() {
 
   if (leetcodeUser) {
     return (
-      <div className="h-screen w-[100%] bg-gray-950 text-gray-200">
+      <div className="h-screen w-full max-w-[440px] bg-gray-950 text-gray-200 overflow-x-hidden">
         <div className="p-4 bg-gray-950">
           <div className="flex items-center gap-3 mb-4">
             <img
@@ -238,7 +239,7 @@ function IndexSidePanel() {
 
           <div className="p-1 -mt-3 -ml-4 -mr-4">
             {activeTab === "profile" && (
-              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[82vh] shadow-lg w-[100%]">
+              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[82vh] shadow-lg w-full">
                 <h3 className="text-sm font-semibold text-yellow-400 mb-2">
                   Profile
                 </h3>
@@ -257,7 +258,7 @@ function IndexSidePanel() {
               </div>
             )}
             {activeTab === "stats" && (
-              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg">
+              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg w-full">
                 <h3 className="text-sm font-semibold text-yellow-400 mb-2">
                   Stats
                 </h3>
@@ -265,24 +266,23 @@ function IndexSidePanel() {
               </div>
             )}
             {activeTab === "practice" && (
-              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg">
-                <h3 className="text-sm font-semibold text-yellow-400 mb-2">
-                  Practice Sessions
-                </h3>
-                <p className="text-gray-300 text-sm">
-                  📘 Practice session manager
-                </p>
-              </div>
+              // <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg w-full">
+              //   <h3 className="text-sm font-semibold text-yellow-400 mb-2">
+              //     Practice Sessions
+              //   </h3>
+              
+              // </div>
+                <PracticeSessions />
             )}
             {activeTab === "reminders" && (
-              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg">
-                {/* <h3 className="text-sm font-semibold text-yellow-400 mb-2">Reminders</h3>
-                <p className="text-gray-300 text-sm">⏰ Set reminders</p> */}
+              // <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg w-full">
+                // {/* <h3 className="text-sm font-semibold text-yellow-400 mb-2">Reminders</h3>
+                // <p className="text-gray-300 text-sm">⏰ Set reminders</p> */}
                 <SessionTab />
-              </div>
+                
             )}
             {activeTab === "ai" && (
-              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[82vh] shadow-lg w-[100%] overflow-y-auto">
+              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[82vh] shadow-lg w-full overflow-y-auto">
                 {/* <h3 className="text-sm font-semibold text-yellow-400 mb-4">
                   🤖 AI Assistant
                 </h3>

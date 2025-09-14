@@ -1,10 +1,42 @@
-const express = require("express")
-const router = express.Router()
-const { checkSession, createSession, useSession, updateSesssion } = require("../controllers/sessionController")
+const express = require("express");
+const router = express.Router();
+const {
+  createSession,
+  getUserSessions,
+  getSession,
+  startSession,
+  completeQuestion,
+  updateQuestionAttempts,
+  finishSession,
+  deleteSession,
+  getSessionStats
+} = require("../controllers/sessionController");
 
-router.post("/check", checkSession)     // Step 1: Validate unique session name
-router.post("/create", createSession)   // Step 2: Create session
-router.post("/use", useSession)         // Step 3: Fetch sessions by email+password
-router.post("/updateSession", updateSesssion); 
+// Create a new session
+router.post("/", createSession);
 
-module.exports = router
+// Get all sessions for a user
+router.get("/user/:username", getUserSessions);
+
+// Get session statistics for a user
+router.get("/user/:username/stats", getSessionStats);
+
+// Get a specific session
+router.get("/:sessionId", getSession);
+
+// Start a session
+router.put("/:sessionId/start", startSession);
+
+// Mark a question as completed
+router.post("/:sessionId/questions/:questionId/complete", completeQuestion);
+
+// Update question attempts
+router.put("/:sessionId/questions/:questionId/attempts", updateQuestionAttempts);
+
+// Finish a session
+router.post("/:sessionId/finish", finishSession);
+
+// Delete a session
+router.delete("/:sessionId", deleteSession);
+
+module.exports = router;
