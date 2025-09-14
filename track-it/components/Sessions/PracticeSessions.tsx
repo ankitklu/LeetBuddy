@@ -147,30 +147,24 @@ const PracticeSession: React.FC = () => {
     };
   }, [activeSession]);
 
-  // Stopwatch effect
+  // Stopwatch effect (fix: always run interval, only update if running)
   useEffect(() => {
-    if (activeSession?.isRunning) {
-      intervalRef.current = setInterval(() => {
-        setActiveSession(prev => {
-          if (!prev) return null;
-          return {
-            ...prev,
-            elapsedTime: Date.now() - prev.startTime
-          };
-        });
-      }, 1000);
-    } else {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    }
+    intervalRef.current = setInterval(() => {
+      setActiveSession(prev => {
+        if (!prev || !prev.isRunning) return prev;
+        return {
+          ...prev,
+          elapsedTime: Date.now() - prev.startTime
+        };
+      });
+    }, 1000);
 
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
       }
     };
-  }, [activeSession?.isRunning]);
+  }, []); // run only once on mount
 
   const fetchSessions = async (username: string) => {
     try {
@@ -393,62 +387,62 @@ const PracticeSession: React.FC = () => {
     const currentQuestion = activeSession.session.questions[activeSession.currentQuestionIndex];
     
     return (
-      <div className="bg-slate-800 text-white h-full max-w-[420px] mx-auto p-3">
+      <div className="bg-slate-800 text-white h-full max-w-[380px] mx-auto p-2">
         {/* Header with stopwatch */}
-        <div className="flex justify-between items-center mb-6">
-          <div className="flex items-center gap-4">
-            <h3 className="text-xl font-semibold text-yellow-400">
+        <div className="flex justify-between items-center mb-4">
+          <div className="flex items-center gap-2">
+            <h3 className="text-lg font-semibold text-yellow-400">
               {activeSession.session.name}
             </h3>
-            <div className="text-3xl font-mono text-green-400 bg-slate-700 px-4 py-2 rounded-lg">
+            <div className="text-xl font-mono text-green-400 bg-slate-700 px-2 py-1 rounded-lg">
               {formatTime(activeSession.elapsedTime)}
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-1">
             <button
               onClick={finishSession}
-              className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg flex items-center gap-2 transition-colors"
+              className="px-2 py-1 bg-green-600 hover:bg-green-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
             >
-              <Square size={16} />
-              Finish Session
+              <Square size={14} />
+              Finish
             </button>
             <button
               onClick={stopSession}
-              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg flex items-center gap-2 transition-colors"
+              className="px-2 py-1 bg-red-600 hover:bg-red-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
             >
-              <RotateCcw size={16} />
-              Stop Session
+              <RotateCcw size={14} />
+              Stop
             </button>
           </div>
         </div>
 
         {/* Progress section */}
-        <div className="mb-6 bg-slate-700 rounded-lg p-4">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-lg font-medium">Progress</span>
-            <span className="text-blue-400 font-mono text-lg">
+        <div className="mb-4 bg-slate-700 rounded-lg p-2">
+          <div className="flex justify-between items-center mb-1">
+            <span className="text-base font-medium">Progress</span>
+            <span className="text-blue-400 font-mono text-base">
               {activeSession.session.questions.filter(q => q.completed).length}/{activeSession.session.questions.length}
             </span>
           </div>
-          <div className="w-full bg-slate-600 rounded-full h-3">
+          <div className="w-full bg-slate-600 rounded-full h-2">
             <div 
-              className="bg-blue-500 h-3 rounded-full transition-all duration-500"
+              className="bg-blue-500 h-2 rounded-full transition-all duration-500"
               style={{ width: `${getProgressPercentage()}%` }}
             ></div>
           </div>
-          <div className="mt-2 text-center">
-            <span className="text-slate-400">Problem {activeSession.currentQuestionIndex + 1} of {activeSession.session.questions.length}</span>
+          <div className="mt-1 text-center">
+            <span className="text-slate-400 text-xs">Problem {activeSession.currentQuestionIndex + 1} of {activeSession.session.questions.length}</span>
           </div>
         </div>
 
         {/* Current Problem section */}
-        <div className="mb-6 bg-slate-700 rounded-lg p-6">
-          <h2 className="text-2xl font-bold mb-4">Current Problem</h2>
+        <div className="mb-4 bg-slate-700 rounded-lg p-3">
+          <h2 className="text-lg font-bold mb-2">Current Problem</h2>
           
-          <div className="bg-slate-600 rounded-lg p-4">
-            <div className="flex justify-between items-start mb-4">
-              <h3 className="text-xl font-medium text-white flex-1">{currentQuestion?.name}</h3>
-              <span className={`px-3 py-1 rounded-lg text-sm font-medium ml-4 ${
+          <div className="bg-slate-600 rounded-lg p-2">
+            <div className="flex justify-between items-start mb-2">
+              <h3 className="text-base font-medium text-white flex-1">{currentQuestion?.name}</h3>
+              <span className={`px-2 py-0.5 rounded-lg text-xs font-medium ml-2 ${
                 currentQuestion?.difficulty === 'Easy' ? 'bg-green-600' :
                 currentQuestion?.difficulty === 'Medium' ? 'bg-yellow-600' : 'bg-red-600'
               }`}>
@@ -456,7 +450,7 @@ const PracticeSession: React.FC = () => {
               </span>
             </div>
             
-            <div className="flex items-center gap-6 text-sm">
+            <div className="flex items-center gap-3 text-xs">
               {currentQuestion?.completed && (
                 <div className="flex items-center gap-1 text-green-400">
                   <span>✓ Solved</span>
@@ -476,48 +470,48 @@ const PracticeSession: React.FC = () => {
           <button
             onClick={() => navigateQuestion('prev')}
             disabled={activeSession.currentQuestionIndex === 0}
-            className="px-6 py-3 bg-slate-600 hover:bg-slate-700 disabled:bg-slate-800 disabled:text-gray-500 text-white rounded-lg flex items-center gap-2 transition-colors"
+            className="px-3 py-2 bg-slate-600 hover:bg-slate-700 disabled:bg-slate-800 disabled:text-gray-500 text-xs rounded-lg flex items-center gap-1 transition-colors"
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={14} />
             Previous
           </button>
 
           <button
             onClick={() => setShowQuestionsList(true)}
-            className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center gap-2 transition-colors"
+            className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
           >
-            <Eye size={16} />
-            View All Questions
+            <Eye size={14} />
+            View All
           </button>
 
           <button
             onClick={() => navigateQuestion('next')}
             disabled={activeSession.currentQuestionIndex === activeSession.session.questions.length - 1}
-            className="px-6 py-3 bg-slate-600 hover:bg-slate-700 disabled:bg-slate-800 disabled:text-gray-500 text-white rounded-lg flex items-center gap-2 transition-colors"
+            className="px-3 py-2 bg-slate-600 hover:bg-slate-700 disabled:bg-slate-800 disabled:text-gray-500 text-xs rounded-lg flex items-center gap-1 transition-colors"
           >
             Next
-            <ChevronRight size={16} />
+            <ChevronRight size={14} />
           </button>
         </div>
 
         {/* Questions List Modal */}
         {showQuestionsList && (
           <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
-            <div className="bg-slate-800 rounded-lg p-6 w-full max-w-[380px] max-h-96 overflow-y-auto border border-slate-600">
-              <div className="flex justify-between items-center mb-4">
-                <h4 className="text-lg font-semibold text-white">All Questions</h4>
+            <div className="bg-slate-800 rounded-lg p-3 w-full max-w-[320px] max-h-72 overflow-y-auto border border-slate-600">
+              <div className="flex justify-between items-center mb-2">
+                <h4 className="text-base font-semibold text-white">All Questions</h4>
                 <button
                   onClick={() => setShowQuestionsList(false)}
                   className="text-gray-400 hover:text-white transition-colors"
                 >
-                  <X size={20} />
+                  <X size={16} />
                 </button>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1">
                 {activeSession.session.questions.map((question, index) => (
                   <div
                     key={question._id}
-                    className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                    className={`p-2 rounded-lg cursor-pointer transition-colors ${
                       index === activeSession.currentQuestionIndex 
                         ? 'bg-blue-600 text-white' 
                         : 'bg-slate-700 hover:bg-slate-600'
@@ -533,10 +527,10 @@ const PracticeSession: React.FC = () => {
                     }}
                   >
                     <div className="flex justify-between items-center">
-                      <span className="text-white font-medium">{question.name}</span>
+                      <span className="text-white font-medium text-sm">{question.name}</span>
                       {question.completed && <span className="text-green-400">✓</span>}
                     </div>
-                    <div className="flex justify-between items-center mt-1">
+                    <div className="flex justify-between items-center mt-0.5">
                       <span className="text-xs text-gray-300">{question.difficulty}</span>
                       {question.attempts && (
                         <span className="text-xs text-orange-400">{question.attempts} attempts</span>
@@ -555,37 +549,37 @@ const PracticeSession: React.FC = () => {
   if (activeSession && !activeSession.isRunning) {
     // Stopped Session View
     return (
-      <div className="bg-slate-800 text-white h-full max-w-[420px] mx-auto p-3">
+      <div className="bg-slate-800 text-white h-full max-w-[380px] mx-auto p-2">
         <div className="w-full">
-          <div className="bg-slate-700 rounded-lg p-6">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-semibold text-yellow-400">Session Paused</h3>
+          <div className="bg-slate-700 rounded-lg p-3">
+            <div className="flex justify-between items-center mb-2">
+              <h3 className="text-lg font-semibold text-yellow-400">Session Paused</h3>
               <button
                 onClick={() => setActiveSession(null)}
-                className="px-4 py-2 bg-slate-600 hover:bg-slate-700 text-white rounded-lg flex items-center gap-2 transition-colors"
+                className="px-2 py-1 bg-slate-600 hover:bg-slate-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
               >
-                <ChevronLeft size={16} />
-                Back to Sessions
+                <ChevronLeft size={14} />
+                Back
               </button>
             </div>
-            <p className="text-gray-300 mb-6">Session "{activeSession.session.name}" is currently paused.</p>
-            <div className="text-2xl font-mono text-blue-400 mb-6">
+            <p className="text-gray-300 mb-3 text-sm">Session "{activeSession.session.name}" is currently paused.</p>
+            <div className="text-xl font-mono text-blue-400 mb-3">
               Time Elapsed: {formatTime(activeSession.elapsedTime)}
             </div>
-            <div className="flex gap-4">
+            <div className="flex gap-2">
               <button
                 onClick={resumeSession}
-                className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg flex items-center gap-2 transition-colors"
+                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
               >
-                <Play size={16} />
-                Resume Session
+                <Play size={14} />
+                Resume
               </button>
               <button
                 onClick={finishSession}
-                className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg flex items-center gap-2 transition-colors"
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
               >
-                <Square size={16} />
-                End Session
+                <Square size={14} />
+                End
               </button>
             </div>
           </div>
@@ -596,53 +590,53 @@ const PracticeSession: React.FC = () => {
 
   // Main Sessions View
   return (
-    <div className="bg-slate-800 text-white h-full max-w-[420px] mx-auto p-3">
+    <div className="bg-slate-800 text-white h-full max-w-[380px] mx-auto p-2">
       <div className="w-full">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-yellow-400">DSA Practice Sheet</h1>
-          <button className="text-blue-400 hover:text-blue-300 transition-colors">View all</button>
+        <div className="flex justify-between items-center mb-4">
+          <h1 className="text-2xl font-bold text-yellow-400">DSA Practice Sheet</h1>
+          <button className="text-blue-400 hover:text-blue-300 text-xs transition-colors">View all</button>
         </div>
 
-        <div className="bg-slate-700 rounded-lg p-6 mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-semibold text-white">Practice Sessions</h2>
+        <div className="bg-slate-700 rounded-lg p-3 mb-4">
+          <div className="flex justify-between items-center mb-3">
+            <h2 className="text-lg font-semibold text-white">Practice Sessions</h2>
             <button
               onClick={() => setShowCreateForm(true)}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center gap-2 transition-colors"
+              className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
             >
-              <Plus size={16} />
-              Create Session
+              <Plus size={14} />
+              Create
             </button>
           </div>
 
           {/* Create Session Form */}
           {showCreateForm && (
-            <div className="bg-slate-600 rounded-lg p-6 mb-6 border border-slate-500">
-              <h3 className="text-lg font-semibold text-white mb-4">Create New Session</h3>
+            <div className="bg-slate-600 rounded-lg p-3 mb-3 border border-slate-500">
+              <h3 className="text-base font-semibold text-white mb-2">Create New Session</h3>
               
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-300 mb-2">Session Name</label>
+              <div className="mb-2">
+                <label className="block text-xs font-medium text-gray-300 mb-1">Session Name</label>
                 <input
                   type="text"
                   value={sessionName}
                   onChange={(e) => setSessionName(e.target.value)}
-                  className="w-full p-3 bg-slate-500 border border-slate-400 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full p-2 bg-slate-500 border border-slate-400 rounded-lg text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter session name"
                 />
               </div>
 
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-300 mb-3">Questions</label>
+              <div className="mb-3">
+                <label className="block text-xs font-medium text-gray-300 mb-1">Questions</label>
                 {questions.map((question, index) => (
-                  <div key={index} className="bg-slate-500 p-4 rounded-lg mb-3 border border-slate-400">
-                    <div className="flex justify-between items-center mb-3">
-                      <span className="text-sm font-medium text-gray-300">Question {index + 1}</span>
+                  <div key={index} className="bg-slate-500 p-2 rounded-lg mb-2 border border-slate-400">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-xs font-medium text-gray-300">Question {index + 1}</span>
                       {questions.length > 1 && (
                         <button
                           onClick={() => removeQuestion(index)}
                           className="text-red-400 hover:text-red-300 transition-colors"
                         >
-                          <X size={16} />
+                          <X size={14} />
                         </button>
                       )}
                     </div>
@@ -650,20 +644,20 @@ const PracticeSession: React.FC = () => {
                       type="text"
                       value={question.name}
                       onChange={(e) => updateQuestion(index, 'name', e.target.value)}
-                      className="w-full p-2 bg-slate-400 border border-slate-300 rounded-lg text-white placeholder-gray-400 mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full p-1 bg-slate-400 border border-slate-300 rounded-lg text-xs text-white placeholder-gray-400 mb-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
                       placeholder="Question name"
                     />
                     <input
                       type="url"
                       value={question.leetcodeUrl}
                       onChange={(e) => updateQuestion(index, 'leetcodeUrl', e.target.value)}
-                      className="w-full p-2 bg-slate-400 border border-slate-300 rounded-lg text-white placeholder-gray-400 mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full p-1 bg-slate-400 border border-slate-300 rounded-lg text-xs text-white placeholder-gray-400 mb-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
                       placeholder="LeetCode URL"
                     />
                     <select
                       value={question.difficulty}
                       onChange={(e) => updateQuestion(index, 'difficulty', e.target.value as 'Easy' | 'Medium' | 'Hard')}
-                      className="p-2 bg-slate-400 border border-slate-300 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="p-1 bg-slate-400 border border-slate-300 rounded-lg text-xs text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       <option value="Easy">Easy</option>
                       <option value="Medium">Medium</option>
@@ -674,18 +668,18 @@ const PracticeSession: React.FC = () => {
                 
                 <button
                   onClick={addQuestion}
-                  className="w-full p-3 border-2 border-dashed border-slate-400 rounded-lg text-slate-400 hover:border-slate-300 hover:text-slate-300 transition-colors"
+                  className="w-full p-2 border-2 border-dashed border-slate-400 rounded-lg text-xs text-slate-400 hover:border-slate-300 hover:text-slate-300 transition-colors"
                 >
                   + Add Another Question
                 </button>
               </div>
 
-              <div className="flex gap-3">
+              <div className="flex gap-2">
                 <button
                   onClick={handleCreateSession}
-                  className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors"
+                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-xs rounded-lg transition-colors"
                 >
-                  Create Session
+                  Create
                 </button>
                 <button
                   onClick={() => {
@@ -693,7 +687,7 @@ const PracticeSession: React.FC = () => {
                     setSessionName('');
                     setQuestions([{ _id: '', name: '', leetcodeUrl: '', difficulty: 'Medium' }]);
                   }}
-                  className="px-6 py-3 bg-slate-600 hover:bg-slate-700 text-white rounded-lg transition-colors"
+                  className="px-4 py-2 bg-slate-600 hover:bg-slate-700 text-xs rounded-lg transition-colors"
                 >
                   Cancel
                 </button>
@@ -702,43 +696,38 @@ const PracticeSession: React.FC = () => {
           )}
 
           {/* Sessions List */}
-          <div className="space-y-4">
+          <div className="space-y-2">
             {sessions.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-gray-400 text-lg">No sessions created yet.</p>
-                <p className="text-gray-500">Create your first session to get started!</p>
+              <div className="text-center py-6">
+                <p className="text-gray-400 text-base">No sessions created yet.</p>
+                <p className="text-gray-500 text-xs">Create your first session to get started!</p>
               </div>
             ) : (
               sessions.map((session) => (
-                <div key={session._id} className="bg-slate-600 rounded-lg p-4 border border-slate-500">
+                <div key={session._id} className="bg-slate-600 rounded-lg p-2 border border-slate-500">
                   <div className="flex justify-between items-center">
                     <div className="flex-1">
-                      <h3 className="text-lg font-semibold text-white mb-2">{session.name}</h3>
-                      <div className="flex items-center gap-4 text-sm text-gray-300">
+                      <h3 className="text-base font-semibold text-white mb-1">{session.name}</h3>
+                      <div className="flex items-center gap-2 text-xs text-gray-300">
                         <span>{session.questions.length} questions</span>
-                        <span>•</span>
-                        <span>Created {new Date(session.createdAt).toLocaleDateString()}</span>
                         {session.completedQuestions !== undefined && (
                           <>
-                            <span>•</span>
-                            <span className="text-green-400">
-                              Completed: {session.completedQuestions}/{session.questions.length}
-                            </span>
+                            Completed: {session.completedQuestions}/{session.questions.length}
                           </>
                         )}
                       </div>
                       {session.totalTimeSpent && (
-                        <div className="text-sm text-blue-400 mt-1">
+                        <div className="text-xs text-blue-400 mt-0.5">
                           Total time: {formatTime(session.totalTimeSpent)}
                         </div>
                       )}
                     </div>
                     <button
                       onClick={() => startSession(session)}
-                      className="px-6 py-3 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg flex items-center gap-2 transition-colors"
+                      className="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
                     >
-                      <Play size={16} />
-                      Start Session
+                      <Play size={14} />
+                      Start
                     </button>
                   </div>
                 </div>
