@@ -17,6 +17,12 @@ declare module "lucide-react" {
   export const Play: React.FC<IconProps>
   export const Copy: React.FC<IconProps>
   export const Check: React.FC<IconProps>
+  export const X: React.FC<IconProps>
+  export const ChevronLeft: React.FC<IconProps>
+  export const Square: React.FC<IconProps>
+  export const RotateCcw: React.FC<IconProps>
+  export const Eye: React.FC<IconProps>
+  export const Plus: React.FC<IconProps>
 }
 
 
