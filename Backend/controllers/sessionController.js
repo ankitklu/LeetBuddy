@@ -1,78 +1,269 @@
-const Session = require("../models/Session")
+const Session = require("../models/Session");
+const User = require("../models/User");
 
-// Step 1: check if session exists
-exports.checkSession = async (req, res) => {
-  const { email, sessionName } = req.body
-  if (!email || !sessionName) {
-    return res.status(400).json({ ok: false, message: "Email & Session Name required" })
-  }
-
+// Create a new session
+const createSession = async (req, res) => {
   try {
-    const existing = await Session.findOne({ email, sessionName })
-    if (existing) {
-      return res.json({ ok: false, message: "Session with this name already exists" })
+    const { name, questions, username } = req.body;
+    
+    if (!name || !questions || !username) {
+      return res.status(400).json({ 
+        error: "Session name, questions, and username are required" 
+      });
     }
-    return res.json({ ok: true, message: "Session name available" })
-  } catch (err) {
-    console.error(err)
-    return res.status(500).json({ ok: false, message: "Server error" })
-  }
-}
 
-// Step 2: create session with questions
-exports.createSession = async (req, res) => {
-  const { email, password, sessionName, questions } = req.body
-  if (!email || !password || !sessionName || !questions || questions.length === 0) {
-    return res.status(400).json({ ok: false, message: "Missing required fields" })
-  }
+    // Verify user exists
+    const user = await User.findOne({ username });
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
 
+    // Validate questions
+    if (!Array.isArray(questions) || questions.length === 0) {
+      return res.status(400).json({ error: "At least one question is required" });
+    }
+
+    for (const question of questions) {
+      if (!question.name || !question.leetcodeUrl || !question.difficulty) {
+        return res.status(400).json({ 
+          error: "Each question must have name, leetcodeUrl, and difficulty" 
+        });
+      }
+    }
+
+    const session = new Session({
+      name,
+      username,
+      questions: questions.map(q => ({
+        name: q.name,
+        leetcodeUrl: q.leetcodeUrl,
+        difficulty: q.difficulty,
+        completed: false,
+        timeSpent: 0,
+        attempts: 0
+      }))
+    });
+
+    await session.save();
+    res.status(201).json(session);
+  } catch (error) {
+    console.error("Error creating session:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+// Get all sessions for a user
+const getUserSessions = async (req, res) => {
   try {
-    const session = new Session({ email, password, sessionName, questions })
-    await session.save()
-    return res.json({ ok: true, message: "Session created successfully" })
-  } catch (err) {
-    console.error(err)
-    if (err.code === 11000) {
-      return res.json({ ok: false, message: "Session with this name already exists" })
+    const { username } = req.params;
+    
+    if (!username) {
+      return res.status(400).json({ error: "Username is required" });
     }
-    return res.status(500).json({ ok: false, message: "Server error" })
-  }
-}
 
-// Step 3: retrieve all sessions for a user
-exports.useSession = async (req, res) => {
-  const { email, password } = req.body
-  if (!email || !password) {
-    return res.status(400).json({ ok: false, message: "Email & password required" })
+    const sessions = await Session.find({ username })
+      .sort({ createdAt: -1 })
+      .lean();
+    
+    res.json(sessions);
+  } catch (error) {
+    console.error("Error fetching sessions:", error);
+    res.status(500).json({ error: "Internal server error" });
   }
+};
 
+// Get a specific session
+const getSession = async (req, res) => {
   try {
-    const sessions = await Session.find({ email, password })
-    if (sessions.length === 0) {
-      return res.json({ ok: false, message: "No sessions found for this user" })
+    const { sessionId } = req.params;
+    
+    const session = await Session.findById(sessionId);
+    if (!session) {
+      return res.status(404).json({ error: "Session not found" });
     }
-    return res.json({ ok: true, sessions })
-  } catch (err) {
-    console.error(err)
-    return res.status(500).json({ ok: false, message: "Server error" })
+    
+    res.json(session);
+  } catch (error) {
+    console.error("Error fetching session:", error);
+    res.status(500).json({ error: "Internal server error" });
   }
-}
+};
 
-exports.updateSesssion = async (req, res) => {
-    const { email, sessionName, questions } = req.body
-    if (!email || !sessionName || !questions) {
-      return res.status(400).json({ ok: false, message: "Missing fields" })
+// Start a session
+const startSession = async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    
+    const session = await Session.findById(sessionId);
+    if (!session) {
+      return res.status(404).json({ error: "Session not found" });
     }
-  
-    try {
-      const updated = await Session.findOneAndUpdate(
-        { email, sessionName },
-        { $set: { questions } },
-        { new: true }
-      )
-      res.json({ ok: true, session: updated })
-    } catch (err) {
-      res.status(500).json({ ok: false, message: err.message })
-    }
+
+    session.isActive = true;
+    session.startedAt = new Date();
+    await session.save();
+    
+    res.json(session);
+  } catch (error) {
+    console.error("Error starting session:", error);
+    res.status(500).json({ error: "Internal server error" });
   }
-  
+};
+
+// Mark a question as completed
+const completeQuestion = async (req, res) => {
+  try {
+    const { sessionId, questionId } = req.params;
+    const { timeSpent, attempts } = req.body;
+    
+    const session = await Session.findById(sessionId);
+    if (!session) {
+      return res.status(404).json({ error: "Session not found" });
+    }
+
+    const question = session.questions.id(questionId);
+    if (!question) {
+      return res.status(404).json({ error: "Question not found" });
+    }
+
+    // Only mark as completed if it wasn't already completed
+    if (!question.completed) {
+      question.completed = true;
+      question.timeSpent = timeSpent || 0;
+      question.attempts = attempts || question.attempts;
+      
+      // Update session completed questions count
+      session.completedQuestions = session.questions.filter(q => q.completed).length;
+      
+      await session.save();
+    }
+    
+    res.json(session);
+  } catch (error) {
+    console.error("Error completing question:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+// Update question attempts
+const updateQuestionAttempts = async (req, res) => {
+  try {
+    const { sessionId, questionId } = req.params;
+    const { attempts } = req.body;
+    
+    const session = await Session.findById(sessionId);
+    if (!session) {
+      return res.status(404).json({ error: "Session not found" });
+    }
+
+    const question = session.questions.id(questionId);
+    if (!question) {
+      return res.status(404).json({ error: "Question not found" });
+    }
+
+    question.attempts = attempts;
+    await session.save();
+    
+    res.json(session);
+  } catch (error) {
+    console.error("Error updating question attempts:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+// Finish a session
+const finishSession = async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    const { totalTimeSpent } = req.body;
+    
+    const session = await Session.findById(sessionId);
+    if (!session) {
+      return res.status(404).json({ error: "Session not found" });
+    }
+
+    session.isActive = false;
+    session.finishedAt = new Date();
+    session.totalTimeSpent = totalTimeSpent || 0;
+    session.completedQuestions = session.questions.filter(q => q.completed).length;
+    
+    await session.save();
+    res.json(session);
+  } catch (error) {
+    console.error("Error finishing session:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+// Delete a session
+const deleteSession = async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    
+    const session = await Session.findByIdAndDelete(sessionId);
+    if (!session) {
+      return res.status(404).json({ error: "Session not found" });
+    }
+    
+    res.json({ message: "Session deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting session:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+// Get session statistics for a user
+const getSessionStats = async (req, res) => {
+  try {
+    const { username } = req.params;
+    
+    const stats = await Session.aggregate([
+      { $match: { username } },
+      {
+        $group: {
+          _id: null,
+          totalSessions: { $sum: 1 },
+          completedSessions: {
+            $sum: {
+              $cond: [
+                { $eq: ["$completedQuestions", { $size: "$questions" }] },
+                1,
+                0
+              ]
+            }
+          },
+          totalQuestionsAttempted: { $sum: { $size: "$questions" } },
+          totalQuestionsCompleted: { $sum: "$completedQuestions" },
+          totalTimeSpent: { $sum: "$totalTimeSpent" },
+          avgTimePerSession: { $avg: "$totalTimeSpent" }
+        }
+      }
+    ]);
+
+    const result = stats[0] || {
+      totalSessions: 0,
+      completedSessions: 0,
+      totalQuestionsAttempted: 0,
+      totalQuestionsCompleted: 0,
+      totalTimeSpent: 0,
+      avgTimePerSession: 0
+    };
+
+    res.json(result);
+  } catch (error) {
+    console.error("Error fetching session stats:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+module.exports = {
+  createSession,
+  getUserSessions,
+  getSession,
+  startSession,
+  completeQuestion,
+  updateQuestionAttempts,
+  finishSession,
+  deleteSession,
+  getSessionStats
+};

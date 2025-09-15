@@ -1,19 +1,35 @@
-const mongoose = require("mongoose")
+const mongoose = require("mongoose");
 
-const QuestionSchema = new mongoose.Schema({
+const questionSchema = new mongoose.Schema({
   name: { type: String, required: true },
-  link: { type: String, required: true }
-})
+  leetcodeUrl: { type: String, required: true },
+  difficulty: { 
+    type: String, 
+    enum: ['Easy', 'Medium', 'Hard'], 
+    required: true 
+  },
+  completed: { type: Boolean, default: false },
+  timeSpent: { type: Number, default: 0 }, // in milliseconds
+  attempts: { type: Number, default: 0 }
+});
 
-const SessionSchema = new mongoose.Schema({
-  email: { type: String, required: true },
-  password: { type: String, required: true },
-  sessionName: { type: String, required: true },
-  questions: { type: [QuestionSchema], default: [] },
-  createdAt: { type: Date, default: Date.now }
-})
+const sessionSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    username: { type: String, required: true },
+    email: { type: String }, // Add this field
+    sessionName: { type: String }, // Add this field (could be same as 'name')
+    questions: [questionSchema],
+    totalTimeSpent: { type: Number, default: 0 }, // in milliseconds
+    completedQuestions: { type: Number, default: 0 },
+    isActive: { type: Boolean, default: false },
+    startedAt: { type: Date },
+    finishedAt: { type: Date }
+  },
+  { timestamps: true }
+);
 
-// Ensure unique combination of email + sessionName
-SessionSchema.index({ email: 1, sessionName: 1 }, { unique: true })
+// Index for efficient queries
+sessionSchema.index({ username: 1, createdAt: -1 });
 
-module.exports = mongoose.model("Session", SessionSchema)
+module.exports = mongoose.model("Session", sessionSchema);
