@@ -72,10 +72,10 @@ export default function HelpButton() {
       style={{ top: pos.top, left: pos.left }}
     >
       <button className="w-full text-left px-3 py-2 rounded-md hover:bg-gray-800 text-sm transition">
-        ⚡ Analyse Time & Space Complexity
+        Analyse Time & Space Complexity
       </button>
       <button className="w-full text-left px-3 py-2 rounded-md hover:bg-gray-800 text-sm transition">
-        🔧 Optimize It
+        Optimize It
       </button>
       <button
         className="w-full text-left px-3 py-2 rounded-md hover:bg-gray-800 text-sm transition"
@@ -89,7 +89,7 @@ export default function HelpButton() {
         }}
 
       >
-        🤖 Ask AI
+         Ask AI
       </button>
     </div>
   )
@@ -102,7 +102,7 @@ export default function HelpButton() {
                    bg-black text-white font-medium hover:bg-gray-800 transition"
         onClick={() => setOpen((prev) => !prev)}
       >
-        💡 Help in Coding
+        🤖 Help in Coding
         {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
       </div>
 

@@ -18,7 +18,7 @@ export default function AITab({ description, code, aiAnswer }: AITabProps) {
         setCopied(true)
         setTimeout(() => setCopied(false), 2000)
       } catch (err) {
-        console.error("❌ Clipboard API failed, falling back", err)
+        console.error("Clipboard API failed, falling back", err)
         // fallback
         const textarea = document.createElement("textarea")
         textarea.value = aiAnswer

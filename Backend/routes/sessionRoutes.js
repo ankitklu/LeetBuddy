@@ -9,7 +9,8 @@ const {
   updateQuestionAttempts,
   finishSession,
   deleteSession,
-  getSessionStats
+  getSessionStats,
+  setQuestionVerdict
 } = require("../controllers/sessionController");
 
 // Create a new session
@@ -38,5 +39,7 @@ router.post("/:sessionId/finish", finishSession);
 
 // Delete a session
 router.delete("/:sessionId", deleteSession);
+
+router.post("/:sessionId/questions/:questionId/verdict", setQuestionVerdict);
 
 module.exports = router;

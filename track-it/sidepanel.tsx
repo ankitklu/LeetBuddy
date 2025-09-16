@@ -15,7 +15,7 @@ function IndexSidePanel() {
   const [aiContext, setAiContext] = useState<{ description: string; code: string }>({ description: "", code: "" })
   const [aiAnswer, setAiAnswer] = useState("")
 
-
+  const [buttonClicked, setButtonClicked] = useState<string | null>(null)
 
   const [title, setTitle] = useState("")
   const [verdict, setVerdict] = useState("")
@@ -27,6 +27,8 @@ function IndexSidePanel() {
     "profile" | "stats" | "practice" | "reminders" | "ai"
   >("profile")
 
+  const [prev, setPrev] = useState("")
+
   useEffect(() => {
     // Try to restore user from storage first, then check current login status
     const initializeUser = async () => {
@@ -36,47 +38,57 @@ function IndexSidePanel() {
     }
     initializeUser()
   }, [])
-
-  useEffect(() => {
+  
+useEffect(() => {
   const listener = (msg: any) => {
     console.log("📥 Sidepanel got:", msg)
+    console.log("msg type from backround is: ", msg.type)
 
-    if (msg.type === "QUESTION_INFO") setTitle(msg.title)
+    if (msg.type === "QUESTION_INFO") {
+      if (msg.title !== prev) {
+        setVerdict("—")
+        setButtonClicked("—")
+        setPrev(msg.title)
+      }
+      setTitle(msg.title)
+    }
     if (msg.type === "VERDICT") {
+      if (msg.source === "submit") {
+        setButtonClicked("Submit")
+      }
       setVerdict(msg.verdict)
       if (msg.attempts) setAttempts(msg.attempts)
     }
     if (msg.type === "OPEN_AI_TAB") {
-  setActiveTab("ai")
-  setAiContext({
-    description: msg.description || "",
-    code: msg.code || ""
-  })
+      setActiveTab("ai")
+      setAiContext({
+        description: msg.description || "",
+        code: msg.code || ""
+      })
 
-  // ✨ Call backend to fetch AI response
-  fetch("http://localhost:4000/api/ask-ai", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      description: msg.description,
-      code: msg.code
-    })
-  })
-    .then((res) => res.json())
-    .then((data) => {
-      setAiAnswer(data.answer || "⚠️ No response from AI")
-    })
-    .catch((err) => {
-      console.error("AI fetch error:", err)
-      setAiAnswer("❌ Failed to fetch AI response")
-    })
-}
-
+      // ✨ Call backend to fetch AI response
+      fetch("http://localhost:4000/api/ask-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description: msg.description,
+          code: msg.code
+        })
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          setAiAnswer(data.answer || "No response from AI")
+        })
+        .catch((err) => {
+          console.error("AI fetch error:", err)
+          setAiAnswer("Failed to fetch AI response")
+        })
+    }
   }
 
   chrome.runtime.onMessage.addListener(listener)
   return () => chrome.runtime.onMessage.removeListener(listener)
-}, [])
+}, [prev])
 
 
   const restoreUserFromStorage = async () => {
@@ -254,6 +266,11 @@ function IndexSidePanel() {
                   <p>
                     <b>Verdict:</b> {verdict || "—"}
                   </p>
+                  {buttonClicked && (
+                    <div className="p-2 text-yellow-400 font-semibold">
+                      button clicked: {buttonClicked}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

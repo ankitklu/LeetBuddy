@@ -52,7 +52,7 @@ const fetchLeetCodeUser = async (): Promise<LeetCodeUser | null> => {
     const username = meJson?.user_name || meJson?.userName || meJson?.username
     if (!username) return null
 
-    // 2️⃣ Fetch profile details using GraphQL
+    // Fetch profile details using GraphQL
     const resp = await fetch("https://leetcode.com/graphql", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -75,7 +75,7 @@ const fetchLeetCodeUser = async (): Promise<LeetCodeUser | null> => {
     const user = json?.data?.matchedUser
     if (!user) return null
 
-    // 3️⃣ Format the user object
+    // Format the user object
     const formatted: LeetCodeUser = {
       username: user.username,
       avatar: user.profile?.userAvatar ?? "",
@@ -89,7 +89,7 @@ const fetchLeetCodeUser = async (): Promise<LeetCodeUser | null> => {
   }
 }
 
-// ⬇️ Now, your `getCurrentUser` simply calls `fetchLeetCodeUser`
+//Now, your `getCurrentUser` simply calls `fetchLeetCodeUser`
 const getCurrentUser = async (): Promise<LeetCodeUser | null> => {
   return await fetchLeetCodeUser()
 }
@@ -107,13 +107,77 @@ const PracticeSession: React.FC = () => {
   const [questions, setQuestions] = useState<Question[]>([
     { _id: '', name: '', leetcodeUrl: '', difficulty: 'Medium' }
   ]);
+
+  const [title, setTitle] = useState<string>("");
+  const [verdict, setVerdict] = useState<string>("");
+  const [attempts, setAttempts] = useState<number>(0);
+  const [activeTab, setActiveTab] = useState<'info' | 'ai'>('info');
+  const [aiContext, setAiContext] = useState<{ description: string; code: string }>({ description: '', code: '' });
+  const [aiAnswer, setAiAnswer] = useState<string>("");
+
+  const [buttonClicked, setButtonClicked] = useState<string | null>("");
+
   
   // Stopwatch
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [prev, setPrev] = useState<string>("");
+
+// Add this state
+const [isSolved, setIsSolved] = useState(false);
+
+useEffect(() => {
+  const listener = (msg: any) => {
+    console.log("📥 Sidepanel got:", msg)
+    console.log("msg type from backround is: ", msg.type)
+
+    if (msg.type === "QUESTION_INFO") {
+      if (msg.title !== prev) {
+        setVerdict("—")
+        setButtonClicked("—")
+        setPrev(msg.title)
+      }
+      setTitle(msg.title)
+    }
+    if (msg.type === "VERDICT") {
+      if (msg.source === "submit") {
+        setButtonClicked("Submit")
+      }
+      setVerdict(msg.verdict)
+      if (msg.attempts) setAttempts(msg.attempts)
+    }
+    if (msg.type === "OPEN_AI_TAB") {
+      setActiveTab("ai")
+      setAiContext({
+        description: msg.description || "",
+        code: msg.code || ""
+      })
+
+      // ✨ Call backend to fetch AI response
+      fetch("http://localhost:4000/api/ask-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description: msg.description,
+          code: msg.code
+        })
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          setAiAnswer(data.answer || "No response from AI")
+        })
+        .catch((err) => {
+          console.error("AI fetch error:", err)
+          setAiAnswer("Failed to fetch AI response")
+        })
+    }
+  }
+
+  chrome.runtime.onMessage.addListener(listener)
+  return () => chrome.runtime.onMessage.removeListener(listener)
+}, [prev])
 
   // Load sessions on component mount
   useEffect(() => {
-    // 🐞 Fix: Properly load current user and sessions
     const loadUserAndSessions = async () => {
       const user = await getCurrentUser();
       setCurrentUser(user);
@@ -451,7 +515,7 @@ const PracticeSession: React.FC = () => {
             </div>
             
             <div className="flex items-center gap-3 text-xs">
-              {currentQuestion?.completed && (
+              {(buttonClicked === "Submit" && verdict === "Accepted") && (
                 <div className="flex items-center gap-1 text-green-400">
                   <span>✓ Solved</span>
                 </div>
@@ -534,6 +598,9 @@ const PracticeSession: React.FC = () => {
                       <span className="text-xs text-gray-300">{question.difficulty}</span>
                       {question.attempts && (
                         <span className="text-xs text-orange-400">{question.attempts} attempts</span>
+                      )}
+                      {currentQuestion?.completed && (
+                        <span className="text-green-500 font-bold">Accepted</span>
                       )}
                     </div>
                   </div>

@@ -1,5 +1,5 @@
 chrome.runtime.onMessage.addListener((msg, sender) => {
-  console.log("📩 Background got:", msg)
+  console.log("Background got:", msg)
 
   if (
     msg.type === "QUESTION_INFO" ||
@@ -20,5 +20,9 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
         })
       }
     })
+
+    if(msg.type === "BUTTON_CLICKED") {
+      chrome.runtime.sendMessage(msg)
+    }
   }
 })

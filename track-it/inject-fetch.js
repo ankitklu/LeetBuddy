@@ -1,4 +1,4 @@
-console.log("⚡ Injected fetch hook active")
+console.log("Injected fetch hook active")
 
 let attempts = 0
 let accepted = false
@@ -10,7 +10,7 @@ window.fetch = async (...args) => {
 
   if (url.includes("/submit")) {
     attempts += 1
-    console.log("📌 Submit clicked, attempts =", attempts)
+    console.log("Submit clicked, attempts =", attempts)
   }
 
   if (url.includes("/submit") || url.includes("/interpret_solution") || url.includes("/check")) {
@@ -53,7 +53,7 @@ XMLHttpRequest.prototype.open = function (method, url, ...rest) {
 
         if (url.includes("/submit")) {
           attempts += 1
-          console.log("📌 Submit clicked (XHR), attempts =", attempts)
+          console.log("Submit clicked (XHR), attempts =", attempts)
         }
 
         if (status === "Accepted") {

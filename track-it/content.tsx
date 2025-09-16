@@ -4,7 +4,7 @@ import React from "react"
 import { createRoot } from "react-dom/client"
 import HelpButton from "./components/HelpButton"
 
-console.log("Content script loaded")
+console.log("Content script loaded.....") 
 
 // ---- Inject verdict hook ----
 const script = document.createElement("script")
@@ -69,7 +69,7 @@ function injectHelpButton() {
 // ---- Listen for APPLY_CODE messages ----
 chrome.runtime.onMessage.addListener((msg: any) => {
   if (msg.type === "APPLY_CODE") {
-    console.log("📝 Content script received APPLY_CODE:", msg.code)
+    console.log("Content script received APPLY_CODE:", msg.code)
 
     try {
       const monaco = (window as any).monaco
@@ -84,10 +84,10 @@ chrome.runtime.onMessage.addListener((msg: any) => {
 
           if (editor.setValue) {
             editor.setValue(msg.code)
-            console.log("✅ Code applied via monaco editor instance")
+            console.log("Code applied via monaco editor instance")
           } else if (editor.getValue && editor.setValue) {
             editor.setValue(msg.code)
-            console.log("✅ Code applied via monaco model")
+            console.log("Code applied via monaco model")
           }
           return
         }
@@ -101,13 +101,34 @@ chrome.runtime.onMessage.addListener((msg: any) => {
         textarea.value = msg.code
         textarea.dispatchEvent(new Event("input", { bubbles: true }))
         textarea.focus()
-        console.log("✅ Code applied via textarea fallback")
+        console.log("Code applied via textarea fallback") 
         return
       }
 
-      console.warn("⚠️ Could not find editor or textarea to insert code")
+      console.warn("Could not find editor or textarea to insert code")
     } catch (err) {
-      console.error("❌ Failed to insert code", err)
+      console.error("Failed to insert code", err)
     }
   }
 })
+
+function listenForButtonClicks() {
+  document.addEventListener("click", (e) => {
+    const target = e.target as HTMLElement
+    if (!target) return
+
+    // Check for Submit button
+    if (
+      target.textContent?.trim() === "Submit" ||
+      target.textContent?.trim() === "Run"
+    ) {
+      chrome.runtime.sendMessage({
+        type: "BUTTON_CLICKED",
+        button: target.textContent?.trim()
+      })
+      console.log("button clicked:", target.textContent?.trim())
+    }
+  }, true)
+}
+
+listenForButtonClicks()

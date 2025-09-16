@@ -1,6 +1,34 @@
 const Session = require("../models/Session");
 const User = require("../models/User");
 
+
+const setQuestionVerdict = async (req, res) => {
+  try {
+    const { sessionId, questionId } = req.params;
+    const { verdict, timeSpent, attempts } = req.body;
+
+    const session = await Session.findById(sessionId);
+    if (!session) return res.status(404).json({ error: "Session not found" });
+
+    const question = session.questions.id(questionId);
+    if (!question) return res.status(404).json({ error: "Question not found" });
+
+    // Only mark as completed if verdict is Accepted
+    if (verdict === "Accepted") {
+      question.completed = true;
+      question.timeSpent = timeSpent || 0;
+      question.attempts = attempts || question.attempts;
+      session.completedQuestions = session.questions.filter(q => q.completed).length;
+      await session.save();
+    }
+
+    res.json(session);
+  } catch (error) {
+    console.error("Error setting question verdict:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
 // Create a new session
 const createSession = async (req, res) => {
   try {
@@ -265,5 +293,6 @@ module.exports = {
   updateQuestionAttempts,
   finishSession,
   deleteSession,
-  getSessionStats
+  getSessionStats,
+  setQuestionVerdict
 };
