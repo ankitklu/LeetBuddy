@@ -23,6 +23,8 @@ declare module "lucide-react" {
   export const RotateCcw: React.FC<IconProps>
   export const Eye: React.FC<IconProps>
   export const Plus: React.FC<IconProps>
+  export const Trophy: React.FC<IconProps>
+  export const Sparkles: React.FC<IconProps>
 }
 
 

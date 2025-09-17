@@ -29,6 +29,30 @@ function IndexSidePanel() {
 
   const [prev, setPrev] = useState("")
 
+  const [timerStart, setTimerStart] = useState<Date | null>(null)
+  const [elapsed, setElapsed] = useState<number>(0)
+  const [timerStopped, setTimerStopped] = useState(false) 
+  const [isAccepted, setIsAccepted] = useState(false)
+
+  useEffect(() => {
+    let interval: number | null = null
+    if (timerStart && !timerStopped) {
+      interval = setInterval(() => {
+        setElapsed(Math.floor((Date.now() - timerStart.getTime()) / 1000))
+      }, 1000)
+    }
+    return () => {
+      if (interval) clearInterval(interval)
+    }
+  }, [timerStart, timerStopped])
+
+  useEffect(() => {
+    if (timerStart === null) {
+      // Don't reset elapsed if timer stopped by verdict
+      if (!timerStopped) setElapsed(0)
+    }
+  }, [timerStart, timerStopped])
+
   useEffect(() => {
     // Try to restore user from storage first, then check current login status
     const initializeUser = async () => {
@@ -41,20 +65,30 @@ function IndexSidePanel() {
   
 useEffect(() => {
   const listener = (msg: any) => {
-    console.log("📥 Sidepanel got:", msg)
+    console.log("Sidepanel got:", msg)
     console.log("msg type from backround is: ", msg.type)
 
     if (msg.type === "QUESTION_INFO") {
       if (msg.title !== prev) {
         setVerdict("—")
         setButtonClicked("—")
+        setIsAccepted(false) // Reset accepted status for new question
         setPrev(msg.title)
+        setTimerStart(new Date())
+        setTimerStopped(false)
       }
       setTitle(msg.title)
     }
     if (msg.type === "VERDICT") {
       if (msg.source === "submit") {
         setButtonClicked("Submit")
+        const accepted = msg.verdict === "Accepted"
+        setIsAccepted(accepted)
+
+        // Stop timer only if submitted and accepted
+        if (accepted) {
+          setTimerStopped(true)
+        }
       }
       setVerdict(msg.verdict)
       if (msg.attempts) setAttempts(msg.attempts)
@@ -89,6 +123,13 @@ useEffect(() => {
   chrome.runtime.onMessage.addListener(listener)
   return () => chrome.runtime.onMessage.removeListener(listener)
 }, [prev])
+
+  const formatElapsed = (secs: number) => {
+    const h = Math.floor(secs / 3600)
+    const m = Math.floor((secs % 3600) / 60)
+    const s = secs % 60
+    return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`
+  }
 
 
   const restoreUserFromStorage = async () => {
@@ -271,7 +312,16 @@ useEffect(() => {
                       button clicked: {buttonClicked}
                     </div>
                   )}
+                  <p>
+                    <b>Accepted or not: </b> {isAccepted ? "Yes" : "No"}
+                  </p>
                 </div>
+                  <p>
+                    <b>Timer:</b>{" "}
+                    <span style={{ color: timerStopped ? "red" : "inherit" }}>
+                      {formatElapsed(elapsed)}
+                    </span>
+                  </p>
               </div>
             )}
             {activeTab === "stats" && (

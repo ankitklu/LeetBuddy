@@ -525,6 +525,7 @@ useEffect(() => {
                   <span className="text-orange-400">🎯 {currentQuestion.attempts} attempts</span>
                 </div>
               )}
+              
             </div>
           </div>
         </div>
