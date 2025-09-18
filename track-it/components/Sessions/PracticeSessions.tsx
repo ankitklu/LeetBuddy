@@ -283,7 +283,7 @@ useEffect(() => {
         headers: { 'Content-Type': 'application/json' }
       });
 
-      const now = Date.now();
+      const now = Date.now();   
       setActiveSession({
         session,
         currentQuestionIndex: 0,
