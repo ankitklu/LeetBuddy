@@ -1,40 +1,31 @@
-import { BarChart2, Bell, BookOpen, User, SparkleIcon } from "lucide-react"
+import { BarChart2, Bell, BookOpen, User, Sparkles, Trophy, Clock, CheckCircle, Target, Code } from "lucide-react"
 import { useEffect, useState } from "react"
+import "./style.css"
 
 import SessionTab from "~components/SessionTab"
-
 import LeetCodeLogin from "./components/LeetCodeLogin"
 import AITab from "./components/AITab"
 import PracticeSessions from "./components/Sessions/PracticeSessions"
 import Stopwatch from "~components/Stopwatch"
 
-
 type LeetCodeUser = { username: string; avatar: string; ranking: number }
 console.log("Sidepanel script loaded")
-function IndexSidePanel() {
 
+function IndexSidePanel() {
   const [aiContext, setAiContext] = useState<{ description: string; code: string }>({ description: "", code: "" })
   const [aiAnswer, setAiAnswer] = useState("")
-
   const [buttonClicked, setButtonClicked] = useState<string | null>(null)
-
   const [title, setTitle] = useState("")
   const [verdict, setVerdict] = useState("")
   const [attempts, setAttempts] = useState(0)
-
   const [leetcodeUser, setLeetCodeUser] = useState<LeetCodeUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<
-    "profile" | "stats" | "practice" | "reminders" | "ai"
-  >("profile")
-
+  const [activeTab, setActiveTab] = useState<"profile" | "stats" | "practice" | "reminders" | "ai">("profile")
   const [prev, setPrev] = useState("")
-
   const [timerStart, setTimerStart] = useState<Date | null>(null)
   const [elapsed, setElapsed] = useState<number>(0)
   const [timerStopped, setTimerStopped] = useState(false) 
   const [isAccepted, setIsAccepted] = useState(false)
-
   const [frozenElapsed, setFrozenElapsed] = useState<number>(0)
 
   useEffect(() => {
@@ -50,13 +41,12 @@ function IndexSidePanel() {
   }, [timerStart, timerStopped])
 
   useEffect(() => {
-  if (timerStopped) {
-    setFrozenElapsed(elapsed)
-  }
-}, [timerStopped])
+    if (timerStopped) {
+      setFrozenElapsed(elapsed)
+    }
+  }, [timerStopped])
 
   useEffect(() => {
-    // Try to restore user from storage first, then check current login status
     const initializeUser = async () => {
       await restoreUserFromStorage()
       await fetchLeetCodeUser()
@@ -65,68 +55,66 @@ function IndexSidePanel() {
     initializeUser()
   }, [])
   
-useEffect(() => {
-  const listener = (msg: any) => {
-    console.log("Sidepanel got:", msg)
-    console.log("msg type from backround is: ", msg.type)
+  useEffect(() => {
+    const listener = (msg: any) => {
+      console.log("Sidepanel got:", msg)
+      console.log("msg type from background is: ", msg.type)
 
-    if (msg.type === "QUESTION_INFO") {
-      if (msg.title !== prev) {
-        setVerdict("—")
-        setButtonClicked("—")
-        setIsAccepted(false) // Reset accepted status for new question
-        setPrev(msg.title)
-        setTimerStart(new Date())
-        setElapsed(0)  
-        setFrozenElapsed(0) 
-        setTimerStopped(false)
-      }
-      setTitle(msg.title)
-    }
-    if (msg.type === "VERDICT") {
-      if (msg.source === "submit") {
-        setButtonClicked("Submit")
-        const accepted = msg.verdict === "Accepted"
-        setIsAccepted(accepted)
-
-        // Stop timer only if submitted and accepted
-        if (accepted) {
-          setTimerStopped(true)
+      if (msg.type === "QUESTION_INFO") {
+        if (msg.title !== prev) {
+          setVerdict("—")
+          setButtonClicked("—")
+          setIsAccepted(false)
+          setPrev(msg.title)
+          setTimerStart(new Date())
+          setElapsed(0)  
+          setFrozenElapsed(0) 
+          setTimerStopped(false)
         }
+        setTitle(msg.title)
       }
-      setVerdict(msg.verdict)
-      if (msg.attempts) setAttempts(msg.attempts)
-    }
-    if (msg.type === "OPEN_AI_TAB") {
-      setActiveTab("ai")
-      setAiContext({
-        description: msg.description || "",
-        code: msg.code || ""
-      })
+      if (msg.type === "VERDICT") {
+        if (msg.source === "submit") {
+          setButtonClicked("Submit")
+          const accepted = msg.verdict === "Accepted"
+          setIsAccepted(accepted)
 
-      // ✨ Call backend to fetch AI response
-      fetch("http://localhost:4000/api/ask-ai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          description: msg.description,
-          code: msg.code
+          if (accepted) {
+            setTimerStopped(true)
+          }
+        }
+        setVerdict(msg.verdict)
+        if (msg.attempts) setAttempts(msg.attempts)
+      }
+      if (msg.type === "OPEN_AI_TAB") {
+        setActiveTab("ai")
+        setAiContext({
+          description: msg.description || "",
+          code: msg.code || ""
         })
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          setAiAnswer(data.answer || "No response from AI")
-        })
-        .catch((err) => {
-          console.error("AI fetch error:", err)
-          setAiAnswer("Failed to fetch AI response")
-        })
-    }
-  }
 
-  chrome.runtime.onMessage.addListener(listener)
-  return () => chrome.runtime.onMessage.removeListener(listener)
-}, [prev])
+        fetch("http://localhost:4000/api/ask-ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            description: msg.description,
+            code: msg.code
+          })
+        })
+          .then((res) => res.json())
+          .then((data) => {
+            setAiAnswer(data.answer || "No response from AI")
+          })
+          .catch((err) => {
+            console.error("AI fetch error:", err)
+            setAiAnswer("Failed to fetch AI response")
+          })
+      }
+    }
+
+    chrome.runtime.onMessage.addListener(listener)
+    return () => chrome.runtime.onMessage.removeListener(listener)
+  }, [prev])
 
   const formatElapsed = (secs: number) => {
     const h = Math.floor(secs / 3600)
@@ -134,7 +122,6 @@ useEffect(() => {
     const s = secs % 60
     return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`
   }
-
 
   const restoreUserFromStorage = async () => {
     try {
@@ -171,7 +158,6 @@ useEffect(() => {
 
   const fetchLeetCodeUser = async (): Promise<LeetCodeUser | null> => {
     try {
-      // First, get current username from LeetCode REST API
       const meResp = await fetch(
         "https://leetcode.com/api/problems/algorithms/",
         {
@@ -183,7 +169,6 @@ useEffect(() => {
       const username = meJson?.user_name || meJson?.userName || meJson?.username
       if (!username) return null
 
-      // Then fetch profile details via GraphQL using the username
       const resp = await fetch("https://leetcode.com/graphql", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -204,34 +189,29 @@ useEffect(() => {
       const json = await resp.json()
       const user = json?.data?.matchedUser
       if (user) {
-  const formatted: LeetCodeUser = {
-    username: user.username,
-    avatar: user.profile?.userAvatar ?? "",
-    ranking: user.profile?.ranking ?? 0
-  }
-  setLeetCodeUser(formatted)
-  saveUserToStorage(formatted)
+        const formatted: LeetCodeUser = {
+          username: user.username,
+          avatar: user.profile?.userAvatar ?? "",
+          ranking: user.profile?.ranking ?? 0
+        }
+        setLeetCodeUser(formatted)
+        saveUserToStorage(formatted)
 
-  // ⬇️ Create or get user in backend DB
-  await fetch("http://localhost:4000/api/users/create-or-get", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(formatted)
-  })
+        await fetch("http://localhost:4000/api/users/create-or-get", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(formatted)
+        })
 
-  return formatted
-}
-
+        return formatted
+      }
     } catch (e) {
       // noop
     }
     return null
   }
 
-  const checkLoginWithTimeout = async (
-    timeoutMs = 15000,
-    intervalMs = 1000
-  ) => {
+  const checkLoginWithTimeout = async (timeoutMs = 15000, intervalMs = 1000) => {
     const start = Date.now()
     while (Date.now() - start < timeoutMs) {
       const name = await fetchLeetCodeUser()
@@ -242,139 +222,180 @@ useEffect(() => {
 
   if (leetcodeUser) {
     return (
-      <div className="h-screen w-full max-w-[440px] bg-gray-950 text-gray-200 overflow-x-hidden">
-        <div className="p-4 bg-gray-950">
-          <div className="flex items-center gap-3 mb-4">
-            <img
-              src={leetcodeUser.avatar}
-              alt="Profile"
-              className="w-12 h-12 rounded-full border border-yellow-400"
-            />
-            <div>
-              <h2 className="text-lg font-semibold">{leetcodeUser.username}</h2>
-              <p className="text-sm text-gray-400">
-                Ranking #{leetcodeUser.ranking}
-              </p>
+      <div className="h-screen w-full max-w-[440px] bg-gradient-to-br from-gray-950 via-gray-900 to-black text-gray-200 overflow-hidden relative">
+        {/* Background decoration */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-40 -right-40 w-80 h-80 bg-yellow-400/5 rounded-full blur-3xl animate-float"></div>
+          <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-purple-500/5 rounded-full blur-3xl animate-float-delayed"></div>
+          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-blue-500/3 rounded-full blur-3xl animate-pulse-slow"></div>
+        </div>
+
+        <div className="relative z-10 p-4 h-full overflow-y-auto">
+          {/* Header with user info */}
+          <div className="mb-6 animate-slide-down">
+            <div className="flex items-center gap-4 p-4 bg-gray-800/30 backdrop-blur-md rounded-2xl border border-gray-700/50 shadow-2xl hover:shadow-yellow-500/10 transition-all duration-500 hover:scale-[1.02]">
+              <div className="relative group">
+                <img
+                  src={leetcodeUser.avatar}
+                  alt="Profile"
+                  className="w-14 h-14 rounded-full border-2 border-yellow-400 shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:shadow-yellow-400/50"
+                />
+                <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-400 rounded-full border-2 border-gray-900 animate-pulse-glow"></div>
+                <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-yellow-400/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              </div>
+              <div className="flex-1">
+                <h2 className="text-lg font-bold text-white flex items-center gap-2 group">
+                  {leetcodeUser.username}
+                  <Trophy className="text-yellow-400 group-hover:animate-bounce transition-all duration-300" size={16} />
+                </h2>
+                <p className="text-sm text-gray-400 transition-colors duration-300 hover:text-gray-300">
+                  Ranking #{leetcodeUser.ranking.toLocaleString()}
+                </p>
+              </div>
+              <div className="absolute top-0 right-0 w-full h-full rounded-2xl bg-gradient-to-br from-yellow-400/5 to-purple-500/5 opacity-0 hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
             </div>
           </div>
 
-          <div className="flex justify-start gap-3 mb-2 ml-2">
+          {/* Tab Navigation */}
+          <div className="flex justify-center gap-2 mb-6 p-2 bg-gray-800/20 backdrop-blur-md rounded-2xl border border-gray-700/30 shadow-xl">
             {[
               { id: "profile", label: "Profile", icon: <User size={18} /> },
               { id: "stats", label: "Stats", icon: <BarChart2 size={18} /> },
-              {
-                id: "practice",
-                label: "Practice Sessions",
-                icon: <BookOpen size={18} />
-              },
-              { id: "reminders", label: "Reminders", icon: <Bell size={18} /> }
-              ,{ id: "ai", label: "Ai", icon: <SparkleIcon size={18} />}
-            ].map((item: any) => (
+              { id: "practice", label: "Practice Sessions", icon: <BookOpen size={18} /> },
+              { id: "reminders", label: "Reminders", icon: <Bell size={18} /> },
+              { id: "ai", label: "AI", icon: <Sparkles size={18} /> }
+            ].map((item: any, index) => (
               <button
                 key={item.id}
                 title={item.label}
                 aria-label={item.label}
-                className={`-ml-[0.5px] flex items-center justify-center w-12 h-12 transition-all duration-150 ease-out
-    ${
-      activeTab === item.id
-        ? "bg-gray-800 text-yellow-400 rounded-t-2xl"
-        : "bg-transparent text-white hover:bg-gray-800 rounded-2xl"
-    }`}
-                onClick={() => setActiveTab(item.id)}>
-                <span
-                  className={`transition-all duration-200 ease-out
-      ${
-        activeTab === item.id
-          ? "scale-125 drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]"
-          : "scale-100"
-      }`}>
+                className={`relative flex items-center justify-center w-12 h-12 rounded-xl transition-all duration-500 ease-out group overflow-hidden ${
+                  activeTab === item.id
+                    ? "bg-gradient-to-br from-yellow-400 to-orange-500 text-black shadow-lg shadow-yellow-500/25 scale-110"
+                    : "text-gray-400 hover:text-white hover:bg-gray-700/50 hover:scale-105"
+                }`}
+                onClick={() => setActiveTab(item.id)}
+                style={{ 
+                  animationDelay: `${index * 100}ms`,
+                  transform: activeTab === item.id ? 'translateY(-2px)' : 'translateY(0)'
+                }}
+              >
+                <span className={`transition-all duration-300 z-10 relative ${
+                  activeTab === item.id ? "scale-110 drop-shadow-md" : "group-hover:scale-110"
+                }`}>
                   {item.icon}
                 </span>
+                
+                {activeTab === item.id && (
+                  <>
+                    <div className="absolute inset-0 bg-gradient-to-br from-yellow-400/30 to-orange-500/30 rounded-xl blur animate-pulse"></div>
+                    <div className="absolute -inset-1 bg-gradient-to-br from-yellow-400/20 to-orange-500/20 rounded-xl blur-md animate-pulse-slow"></div>
+                  </>
+                )}
+                
+                <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               </button>
             ))}
           </div>
 
-          <div className="p-1 -mt-3 -ml-4 -mr-4">
-            {activeTab === "profile" && (
-              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[82vh] shadow-lg w-full">
-                <h3 className="text-sm font-semibold text-yellow-400 mb-2">
-                  Profile
-                </h3>
-                <p className="text-gray-300 text-sm">
-                  👤 Your profile info goes here
-                </p>
-                <div style={{ padding: "1rem" }}>
-                  <h2>LeetCode Tracker</h2>
-                  <p>
-                    <b>Question:</b> {title || "—"}
-                  </p>
-                  <p>
-                    <b>Verdict:</b> {verdict || "—"}
-                  </p>
-                </div>
-                  {/* <p>
-                    <b>Timer:</b>{" "}
-                    <span style={{ color: timerStopped ? "red" : "inherit" }}>
-                      {formatElapsed(timerStopped ? frozenElapsed : elapsed)}
-                    </span>
-                  </p> */}
-                  {(buttonClicked === "Submit" && verdict === "Accepted") && (
-                    <>
-                    <div className="flex items-center gap-1 text-green-400">
-                      <span>✓ Solved</span>
+          {/* Tab Content */}
+          <div className="bg-gray-800/20 backdrop-blur-md rounded-2xl border border-gray-700/30 shadow-2xl min-h-[65vh] overflow-hidden">
+            <div className="p-6 h-full overflow-y-auto custom-scrollbar">
+              {activeTab === "profile" && (
+                <div className="space-y-6 animate-fade-in">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="p-2 bg-gradient-to-br from-yellow-400/20 to-orange-500/20 rounded-lg">
+                      <User className="text-yellow-400" size={20} />
                     </div>
-                    </>
+                    <h3 className="text-lg font-semibold text-white">Profile Overview</h3>
+                  </div>
+                  
+                  <div className="grid gap-4">
+                    <div className="bg-gradient-to-br from-blue-900/30 to-purple-900/30 rounded-xl p-5 border border-blue-500/30 hover:border-blue-400/50 transition-all duration-500 hover:scale-[1.02] hover:shadow-lg hover:shadow-blue-500/20 group">
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-blue-300 font-medium flex items-center gap-2">
+                          Current Problem
+                          <Target className="text-blue-400 group-hover:animate-pulse" size={16} />
+                        </span>
+                      </div>
+                      <p className="text-white text-lg font-semibold group-hover:text-blue-100 transition-colors duration-300">
+                        {title || "No active problem"}
+                      </p>
+                      <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-blue-400/5 to-purple-400/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    </div>
+                    
+                    <div className="bg-gradient-to-br from-green-900/30 to-emerald-900/30 rounded-xl p-5 border border-green-500/30 hover:border-green-400/50 transition-all duration-500 hover:scale-[1.02] hover:shadow-lg hover:shadow-green-500/20 group">
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-green-300 font-medium flex items-center gap-2">
+                          Status
+                          <CheckCircle className="text-green-400 group-hover:animate-spin" size={16} />
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <p className={`text-lg font-semibold transition-all duration-300 ${
+                          verdict === "Accepted" ? "text-green-400" : 
+                          verdict === "Wrong Answer" ? "text-red-400" : 
+                          "text-gray-400"
+                        }`}>
+                          {verdict || "Not attempted"}
+                        </p>
+                        {verdict === "Accepted" && (
+                          <CheckCircle className="text-green-400 animate-bounce-slow" size={20} />
+                        )}
+                      </div>
+                      <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-green-400/5 to-emerald-400/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    </div>
+                  </div>
 
+                  <div className="mt-6">
+                    <Stopwatch
+                      verdict={verdict}
+                      buttonClicked={buttonClicked ?? ""}
+                      question={title}
+                    />
+                  </div>
+
+                  {(buttonClicked === "Submit" && verdict === "Accepted") && (
+                    <div className="mt-4 p-4 bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-xl border border-green-400/30 animate-celebrate">
+                      <div className="flex items-center gap-2 text-green-400">
+                        <CheckCircle className="animate-bounce" size={20} />
+                        <span className="font-semibold">🎉 Problem Solved!</span>
+                      </div>
+                    </div>
                   )}
-                  <Stopwatch
-                    verdict={verdict}
-                    buttonClicked={buttonClicked ?? ""}
-                    question={title}
-                  />
-              </div>
-            )}
-            {activeTab === "stats" && (
-              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg w-full">
-                <h3 className="text-sm font-semibold text-yellow-400 mb-2">
-                  Stats
-                </h3>
-                <p className="text-gray-300 text-sm">📊 This is stats</p>
-              </div>
-            )}
-            {activeTab === "practice" && (
-              // <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg w-full">
-              //   <h3 className="text-sm font-semibold text-yellow-400 mb-2">
-              //     Practice Sessions
-              //   </h3>
-              
-              // </div>
-                <PracticeSessions />
-            )}
-            {activeTab === "reminders" && (
-              // <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[70vh] shadow-lg w-full">
-                // {/* <h3 className="text-sm font-semibold text-yellow-400 mb-2">Reminders</h3>
-                // <p className="text-gray-300 text-sm">⏰ Set reminders</p> */}
-                <SessionTab />
-                
-            )}
-            {activeTab === "ai" && (
-              <div className="rounded-xl border border-gray-800 bg-gray-800 p-6 min-h-[82vh] shadow-lg w-full overflow-y-auto">
-                {/* <h3 className="text-sm font-semibold text-yellow-400 mb-4">
-                  🤖 AI Assistant
-                </h3>
+                </div>
+              )}
 
-                <h4 className="text-gray-200 font-semibold mb-2">📖 Question Description</h4>
-                <p className="text-gray-300 text-sm whitespace-pre-line mb-4">
-                  {aiContext.description || "No description found"}
-                </p>
+              {activeTab === "stats" && (
+                <div className="animate-fade-in">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="p-2 bg-gradient-to-br from-yellow-400/20 to-orange-500/20 rounded-lg">
+                      <BarChart2 className="text-yellow-400" size={20} />
+                    </div>
+                    <h3 className="text-lg font-semibold text-white">Statistics</h3>
+                  </div>
+                  <p className="text-gray-300 text-sm mb-4">📊 Your coding statistics and progress</p>
+                </div>
+              )}
 
-                <h4 className="text-gray-200 font-semibold mb-2">💻 Your Code</h4>
-                <pre className="bg-black text-green-400 text-xs p-3 rounded-md overflow-x-auto">
-                  {aiContext.code || "// No code found"}
-                </pre> */}
-                <AITab description={aiContext.description} code={aiContext.code} aiAnswer={aiAnswer} />
-              </div>
-            )}
+              {activeTab === "practice" && (
+                <div className="animate-fade-in">
+                  <PracticeSessions />
+                </div>
+              )}
+
+              {activeTab === "reminders" && (
+                <div className="animate-fade-in">
+                  <SessionTab />
+                </div>
+              )}
+
+              {activeTab === "ai" && (
+                <div className="animate-fade-in">
+                  <AITab description={aiContext.description} code={aiContext.code} aiAnswer={aiAnswer} />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -383,16 +404,39 @@ useEffect(() => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-[#1a1a1a] text-white">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-400 mx-auto mb-2"></div>
-          <p>Loading...</p>
+      <div className="flex items-center justify-center h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-black relative overflow-hidden">
+        {/* Animated background */}
+        <div className="absolute inset-0">
+          <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-yellow-400/10 rounded-full blur-3xl animate-float"></div>
+          <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl animate-float-delayed"></div>
+        </div>
+        
+        <div className="text-center z-10">
+          <div className="relative mb-8">
+            <div className="w-16 h-16 border-4 border-yellow-400/30 border-t-yellow-400 rounded-full animate-spin mx-auto"></div>
+            <div className="absolute inset-0 w-16 h-16 border-4 border-transparent border-r-purple-500 rounded-full animate-spin-reverse mx-auto"></div>
+            <div className="absolute inset-2 w-12 h-12 border-2 border-transparent border-l-blue-400 rounded-full animate-spin-slow mx-auto"></div>
+          </div>
+          <div className="space-y-2">
+            <p className="text-gray-300 animate-pulse font-medium">Initializing LeetCode Tracker...</p>
+            <div className="flex justify-center space-x-1">
+              <div className="w-2 h-2 bg-yellow-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+              <div className="w-2 h-2 bg-yellow-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+              <div className="w-2 h-2 bg-yellow-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+            </div>
+          </div>
         </div>
       </div>
     )
   }
 
-  return <LeetCodeLogin onLogin={openLeetCodeLogin} />
+  return (
+    <div className="animate-fade-in">
+      <LeetCodeLogin onLogin={openLeetCodeLogin} />
+    </div>
+  )
 }
 
 export default IndexSidePanel
+
+/* Additional CSS for enhanced animations - Add this to your style.css */

@@ -71,7 +71,7 @@ chrome.runtime.onMessage.addListener((msg: any) => {
   if (msg.type === "APPLY_CODE") {
     console.log("Content script received APPLY_CODE:", msg.code)
 
-    try {
+    try { 
       const monaco = (window as any).monaco
       if (monaco?.editor) {
         // 1. Try to get active editor instance
