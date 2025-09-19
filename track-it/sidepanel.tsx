@@ -6,6 +6,7 @@ import SessionTab from "~components/SessionTab"
 import LeetCodeLogin from "./components/LeetCodeLogin"
 import AITab from "./components/AITab"
 import PracticeSessions from "./components/Sessions/PracticeSessions"
+import Stopwatch from "~components/Stopwatch"
 
 
 type LeetCodeUser = { username: string; avatar: string; ranking: number }
@@ -34,6 +35,8 @@ function IndexSidePanel() {
   const [timerStopped, setTimerStopped] = useState(false) 
   const [isAccepted, setIsAccepted] = useState(false)
 
+  const [frozenElapsed, setFrozenElapsed] = useState<number>(0)
+
   useEffect(() => {
     let interval: number | null = null
     if (timerStart && !timerStopped) {
@@ -47,11 +50,10 @@ function IndexSidePanel() {
   }, [timerStart, timerStopped])
 
   useEffect(() => {
-    if (timerStart === null) {
-      // Don't reset elapsed if timer stopped by verdict
-      if (!timerStopped) setElapsed(0)
-    }
-  }, [timerStart, timerStopped])
+  if (timerStopped) {
+    setFrozenElapsed(elapsed)
+  }
+}, [timerStopped])
 
   useEffect(() => {
     // Try to restore user from storage first, then check current login status
@@ -75,6 +77,8 @@ useEffect(() => {
         setIsAccepted(false) // Reset accepted status for new question
         setPrev(msg.title)
         setTimerStart(new Date())
+        setElapsed(0)  
+        setFrozenElapsed(0) 
         setTimerStopped(false)
       }
       setTitle(msg.title)
@@ -316,12 +320,25 @@ useEffect(() => {
                     <b>Accepted or not: </b> {isAccepted ? "Yes" : "No"}
                   </p>
                 </div>
-                  <p>
+                  {/* <p>
                     <b>Timer:</b>{" "}
                     <span style={{ color: timerStopped ? "red" : "inherit" }}>
-                      {formatElapsed(elapsed)}
+                      {formatElapsed(timerStopped ? frozenElapsed : elapsed)}
                     </span>
-                  </p>
+                  </p> */}
+                  {(buttonClicked === "Submit" && verdict === "Accepted") && (
+                    <>
+                    <div className="flex items-center gap-1 text-green-400">
+                      <span>✓ Solved</span>
+                    </div>
+                    </>
+
+                  )}
+                  <Stopwatch
+                    verdict={verdict}
+                    buttonClicked={buttonClicked ?? ""}
+                    question={title}
+                  />
               </div>
             )}
             {activeTab === "stats" && (
