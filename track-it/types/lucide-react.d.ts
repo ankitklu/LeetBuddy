@@ -25,6 +25,9 @@ declare module "lucide-react" {
   export const Plus: React.FC<IconProps>
   export const Trophy: React.FC<IconProps>
   export const Sparkles: React.FC<IconProps>
+  export const Pause: React.FC<IconProps>
+  export const Clock: React.FC<IconProps>
+  export const CheckCircle: React.FC<IconProps>
 }
 
 

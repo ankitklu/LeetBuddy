@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react"
+import { Play, Pause, CheckCircle } from "lucide-react"
 
 export default function Stopwatch({
   verdict,
@@ -12,7 +13,7 @@ export default function Stopwatch({
   const [elapsed, setElapsed] = useState(0)
   const [isRunning, setIsRunning] = useState(false)
   const [prevQuestion, setPrevQuestion] = useState<string | null>(null)
-  const intervalRef = useRef<number | null>(null) // <-- changed here
+  const intervalRef = useRef<number | null>(null)
 
   const formatElapsed = (seconds: number) => {
     const hrs = Math.floor(seconds / 3600)
@@ -57,14 +58,48 @@ export default function Stopwatch({
     return () => stopTimer()
   }, [])
 
+  const isAccepted = verdict === "Accepted" && buttonClicked === "Submit"
+
   return (
-    <div>
-      <p>
-        <b>Timer: </b>
-        <span style={{ color: !isRunning ? "red" : "white" }}>
+    <div className="relative">
+      {/* Timer display only */}
+      <div
+        className={`inline-flex items-center gap-3 px-6 py-4 rounded-lg transition-all duration-500 ${
+          isAccepted
+            ? "bg-green-500/20 border border-green-500/30"
+            : isRunning
+            ? "bg-blue-500/20 border border-blue-500/30 shadow-lg shadow-blue-500/20"
+            : "bg-gray-500/20 border border-gray-500/30"
+        }`}
+      >
+        <span
+          className={`text-3xl font-mono font-bold tracking-wider transition-colors duration-300 ${
+            isAccepted
+              ? "text-green-400"
+              : isRunning
+              ? "text-blue-400"
+              : "text-gray-400"
+          }`}
+        >
           {formatElapsed(elapsed)}
         </span>
-      </p>
+
+        <div
+          className={`transition-all duration-300 ${
+            isAccepted
+              ? "text-green-400"
+              : isRunning
+              ? "text-blue-400"
+              : "text-gray-400"
+          }`}
+        >
+          {isRunning ? (
+            <Pause className="w-5 h-5" />
+          ) : (
+            <Play className="w-5 h-5" />
+          )}
+        </div>
+      </div>
     </div>
   )
 }

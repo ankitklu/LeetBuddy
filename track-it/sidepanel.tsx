@@ -311,14 +311,6 @@ useEffect(() => {
                   <p>
                     <b>Verdict:</b> {verdict || "—"}
                   </p>
-                  {buttonClicked && (
-                    <div className="p-2 text-yellow-400 font-semibold">
-                      button clicked: {buttonClicked}
-                    </div>
-                  )}
-                  <p>
-                    <b>Accepted or not: </b> {isAccepted ? "Yes" : "No"}
-                  </p>
                 </div>
                   {/* <p>
                     <b>Timer:</b>{" "}
