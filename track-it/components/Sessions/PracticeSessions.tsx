@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronLeft, Play, Square, RotateCcw, Eye, ChevronRight, ChevronDown, Plus, X } from 'lucide-react';
+import { ChevronLeft, Play, Square, RotateCcw, Eye, ChevronRight, ChevronDown, Plus, X, Trophy, Timer, Target, CheckCircle, Clock, BookOpen, Zap } from 'lucide-react';
 
 interface Question {
   _id?: string;
@@ -94,7 +94,6 @@ const getCurrentUser = async (): Promise<LeetCodeUser | null> => {
   return await fetchLeetCodeUser()
 }
 
-
 const PracticeSession: React.FC = () => {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeSession, setActiveSession] = useState<ActiveSession | null>(null);
@@ -114,67 +113,63 @@ const PracticeSession: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'info' | 'ai'>('info');
   const [aiContext, setAiContext] = useState<{ description: string; code: string }>({ description: '', code: '' });
   const [aiAnswer, setAiAnswer] = useState<string>("");
-
   const [buttonClicked, setButtonClicked] = useState<string | null>("");
-
   
   // Stopwatch
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [prev, setPrev] = useState<string>("");
+  const [isSolved, setIsSolved] = useState(false);
 
-// Add this state
-const [isSolved, setIsSolved] = useState(false);
+  useEffect(() => {
+    const listener = (msg: any) => {
+      console.log("🔥 Sidepanel got:", msg)
+      console.log("msg type from backround is: ", msg.type)
 
-useEffect(() => {
-  const listener = (msg: any) => {
-    console.log("📥 Sidepanel got:", msg)
-    console.log("msg type from backround is: ", msg.type)
-
-    if (msg.type === "QUESTION_INFO") {
-      if (msg.title !== prev) {
-        setVerdict("—")
-        setButtonClicked("—")
-        setPrev(msg.title)
+      if (msg.type === "QUESTION_INFO") {
+        if (msg.title !== prev) {
+          setVerdict("—")
+          setButtonClicked("—")
+          setPrev(msg.title)
+        }
+        setTitle(msg.title)
       }
-      setTitle(msg.title)
-    }
-    if (msg.type === "VERDICT") {
-      if (msg.source === "submit") {
-        setButtonClicked("Submit")
+      if (msg.type === "VERDICT") {
+        if (msg.source === "submit") {
+          setButtonClicked("Submit")
+        }
+        setVerdict(msg.verdict)
+        if (msg.attempts) setAttempts(msg.attempts)
       }
-      setVerdict(msg.verdict)
-      if (msg.attempts) setAttempts(msg.attempts)
-    }
-    if (msg.type === "OPEN_AI_TAB") {
-      setActiveTab("ai")
-      setAiContext({
-        description: msg.description || "",
-        code: msg.code || ""
-      })
+      if (msg.type === "OPEN_AI_TAB") {
+        setActiveTab("ai")
+        setAiContext({
+          description: msg.description || "",
+          code: msg.code || ""
+        })
 
-      // ✨ Call backend to fetch AI response
-      fetch("http://localhost:4000/api/ask-ai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          description: msg.description,
-          code: msg.code
+        // ✨ Call backend to fetch AI response
+        fetch("http://localhost:4000/api/ask-ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            description: msg.description,
+            code: msg.code
+          })
         })
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          setAiAnswer(data.answer || "No response from AI")
-        })
-        .catch((err) => {
-          console.error("AI fetch error:", err)
-          setAiAnswer("Failed to fetch AI response")
-        })
+          .then((res) => res.json())
+          .then((data) => {
+            setAiAnswer(data.answer || "No response from AI")
+          })
+          .catch((err) => {
+            console.error("AI fetch error:", err)
+            setAiAnswer("Failed to fetch AI response")
+          })
+      }
     }
-  }
 
-  chrome.runtime.onMessage.addListener(listener)
-  return () => chrome.runtime.onMessage.removeListener(listener)
-}, [prev])
+    chrome.runtime.onMessage.addListener(listener)
+    return () => chrome.runtime.onMessage.removeListener(listener)
+  }, [prev])
 
   // Load sessions on component mount
   useEffect(() => {
@@ -257,7 +252,6 @@ useEffect(() => {
           username: currentUser.username,
           questions: questions.filter(q => q.name && q.leetcodeUrl),
         })
-        
       });
       console.log("Response :: ", response.body);
 
@@ -447,363 +441,623 @@ useEffect(() => {
   };
 
   if (activeSession && activeSession.isRunning) {
-    // Active Session View
+    // Active Session View (Smaller)
     const currentQuestion = activeSession.session.questions[activeSession.currentQuestionIndex];
     
     return (
-      <div className="bg-slate-800 text-white h-full max-w-[380px] mx-auto p-2">
-        {/* Header with stopwatch */}
-        <div className="flex justify-between items-center mb-4">
-          <div className="flex items-center gap-2">
-            <h3 className="text-lg font-semibold text-yellow-400">
-              {activeSession.session.name}
-            </h3>
-            <div className="text-xl font-mono text-green-400 bg-slate-700 px-2 py-1 rounded-lg">
-              {formatTime(activeSession.elapsedTime)}
-            </div>
-          </div>
-          <div className="flex gap-1">
-            <button
-              onClick={finishSession}
-              className="px-2 py-1 bg-green-600 hover:bg-green-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
-            >
-              <Square size={14} />
-              Finish
-            </button>
-            <button
-              onClick={stopSession}
-              className="px-2 py-1 bg-red-600 hover:bg-red-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
-            >
-              <RotateCcw size={14} />
-              Stop
-            </button>
-          </div>
+      <div className="h-full bg-gradient-to-br from-gray-950 via-gray-900 to-black text-white relative overflow-hidden">
+        {/* Background decoration */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-10 -right-10 w-24 h-24 bg-green-400/10 rounded-full blur-2xl animate-float"></div>
+          <div className="absolute -bottom-10 -left-10 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl animate-float-delayed"></div>
         </div>
 
-        {/* Progress section */}
-        <div className="mb-4 bg-slate-700 rounded-lg p-2">
-          <div className="flex justify-between items-center mb-1">
-            <span className="text-base font-medium">Progress</span>
-            <span className="text-blue-400 font-mono text-base">
-              {activeSession.session.questions.filter(q => q.completed).length}/{activeSession.session.questions.length}
-            </span>
-          </div>
-          <div className="w-full bg-slate-600 rounded-full h-2">
-            <div 
-              className="bg-blue-500 h-2 rounded-full transition-all duration-500"
-              style={{ width: `${getProgressPercentage()}%` }}
-            ></div>
-          </div>
-          <div className="mt-1 text-center">
-            <span className="text-slate-400 text-xs">Problem {activeSession.currentQuestionIndex + 1} of {activeSession.session.questions.length}</span>
-          </div>
-        </div>
-
-        {/* Current Problem section */}
-        <div className="mb-4 bg-slate-700 rounded-lg p-3">
-          <h2 className="text-lg font-bold mb-2">Current Problem</h2>
-          
-          <div className="bg-slate-600 rounded-lg p-2">
-            <div className="flex justify-between items-start mb-2">
-              <h3 className="text-base font-medium text-white flex-1">{currentQuestion?.name}</h3>
-              <span className={`px-2 py-0.5 rounded-lg text-xs font-medium ml-2 ${
-                currentQuestion?.difficulty === 'Easy' ? 'bg-green-600' :
-                currentQuestion?.difficulty === 'Medium' ? 'bg-yellow-600' : 'bg-red-600'
-              }`}>
-                {currentQuestion?.difficulty}
-              </span>
-            </div>
-            
-            <div className="flex items-center gap-3 text-xs">
-              {(buttonClicked === "Submit" && verdict === "Accepted") && (
-                <div className="flex items-center gap-1 text-green-400">
-                  <span>✓ Solved</span>
-                </div>
-              )}
-              {currentQuestion?.attempts && (
-                <div className="flex items-center gap-1">
-                  <span className="text-orange-400">🎯 {currentQuestion.attempts} attempts</span>
-                </div>
-              )}
-              
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation */}
-        <div className="flex justify-between items-center">
-          <button
-            onClick={() => navigateQuestion('prev')}
-            disabled={activeSession.currentQuestionIndex === 0}
-            className="px-3 py-2 bg-slate-600 hover:bg-slate-700 disabled:bg-slate-800 disabled:text-gray-500 text-xs rounded-lg flex items-center gap-1 transition-colors"
-          >
-            <ChevronLeft size={14} />
-            Previous
-          </button>
-
-          <button
-            onClick={() => setShowQuestionsList(true)}
-            className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
-          >
-            <Eye size={14} />
-            View All
-          </button>
-
-          <button
-            onClick={() => navigateQuestion('next')}
-            disabled={activeSession.currentQuestionIndex === activeSession.session.questions.length - 1}
-            className="px-3 py-2 bg-slate-600 hover:bg-slate-700 disabled:bg-slate-800 disabled:text-gray-500 text-xs rounded-lg flex items-center gap-1 transition-colors"
-          >
-            Next
-            <ChevronRight size={14} />
-          </button>
-        </div>
-
-        {/* Questions List Modal */}
-        {showQuestionsList && (
-          <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
-            <div className="bg-slate-800 rounded-lg p-3 w-full max-w-[320px] max-h-72 overflow-y-auto border border-slate-600">
+        <div className="relative z-10 p-3 h-full overflow-y-auto custom-scrollbar">
+          {/* Header with enhanced stopwatch - Smaller */}
+          <div className="mb-3 animate-slide-down">
+            <div className="bg-gray-800/40 backdrop-blur-md rounded-xl border border-gray-700/50 p-3 shadow-2xl">
               <div className="flex justify-between items-center mb-2">
-                <h4 className="text-base font-semibold text-white">All Questions</h4>
-                <button
-                  onClick={() => setShowQuestionsList(false)}
-                  className="text-gray-400 hover:text-white transition-colors"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              <div className="space-y-1">
-                {activeSession.session.questions.map((question, index) => (
-                  <div
-                    key={question._id}
-                    className={`p-2 rounded-lg cursor-pointer transition-colors ${
-                      index === activeSession.currentQuestionIndex 
-                        ? 'bg-blue-600 text-white' 
-                        : 'bg-slate-700 hover:bg-slate-600'
-                    }`}
-                    onClick={() => {
-                      setActiveSession(prev => prev ? {
-                        ...prev,
-                        currentQuestionIndex: index,
-                        questionStartTime: Date.now()
-                      } : null);
-                      window.open(question.leetcodeUrl, '_blank');
-                      setShowQuestionsList(false);
-                    }}
-                  >
-                    <div className="flex justify-between items-center">
-                      <span className="text-white font-medium text-sm">{question.name}</span>
-                      {question.completed && <span className="text-green-400">✓</span>}
-                    </div>
-                    <div className="flex justify-between items-center mt-0.5">
-                      <span className="text-xs text-gray-300">{question.difficulty}</span>
-                      {question.attempts && (
-                        <span className="text-xs text-orange-400">{question.attempts} attempts</span>
-                      )}
-                      {currentQuestion?.completed && (
-                        <span className="text-green-500 font-bold">Accepted</span>
-                      )}
-                    </div>
+                <div className="flex items-center gap-2">
+                  <div className="p-1 bg-gradient-to-br from-yellow-400/20 to-orange-500/20 rounded-md">
+                    <Trophy className="text-yellow-400" size={14} />
                   </div>
-                ))}
+                  <h3 className="text-sm font-bold text-white">{activeSession.session.name}</h3>
+                </div>
+                <div className="flex gap-1">
+                  <button
+                    onClick={finishSession}
+                    className="px-2 py-1 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white text-xs rounded-md flex items-center gap-1 transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-green-500/25"
+                  >
+                    <CheckCircle size={10} />
+                    Finish
+                  </button>
+                  <button
+                    onClick={stopSession}
+                    className="px-2 py-1 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-xs rounded-md flex items-center gap-1 transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-red-500/25"
+                  >
+                    <Square size={10} />
+                    Pause
+                  </button>
+                </div>
+              </div>
+              
+              <div className="bg-gray-700/50 backdrop-blur-sm rounded-lg p-2 border border-gray-600/50">
+                <div className="flex items-center justify-center gap-2">
+                  <Clock className="text-blue-400 animate-pulse" size={14} />
+                  <div className="text-lg font-mono text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 font-bold">
+                    {formatTime(activeSession.elapsedTime)}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <div className="w-1 h-1 bg-green-400 rounded-full animate-pulse"></div>
+                    <span className="text-xs text-green-400">LIVE</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        )}
-      </div>
+
+          {/* Enhanced Progress section - Smaller */}
+          <div className="mb-3 animate-fade-in">
+            <div className="bg-gray-800/40 backdrop-blur-md rounded-xl border border-gray-700/50 p-3 shadow-xl hover:shadow-blue-500/10 transition-all duration-500">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="p-1 bg-gradient-to-br from-blue-400/20 to-purple-500/20 rounded-md">
+                  <Target className="text-blue-400" size={12} />
+                </div>
+                <span className="text-sm font-semibold text-white">Progress</span>
+                <div className="ml-auto">
+                  <span className="text-blue-400 font-bold text-sm">
+                    {activeSession.session.questions.filter(q => q.completed).length}/{activeSession.session.questions.length}
+                  </span>
+                </div>
+              </div>
+              
+              <div className="relative">
+                <div className="w-full bg-gray-700/50 rounded-full h-1.5 overflow-hidden">
+                  <div 
+                    className="bg-gradient-to-r from-blue-500 via-purple-500 to-blue-600 h-1.5 rounded-full transition-all duration-700 ease-out relative overflow-hidden"
+                    style={{ width: `${getProgressPercentage()}%` }}
+                  >
+                    <div className="absolute inset-0 bg-white/20 animate-shimmer"></div>
+                  </div>
+                </div>
+                <div className="mt-1 text-center">
+                  <span className="text-gray-400 text-xs">
+                    Problem {activeSession.currentQuestionIndex + 1} of {activeSession.session.questions.length}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Enhanced Current Problem section - Smaller */}
+          <div className="mb-3 animate-slide-up">
+            <div className="bg-gray-800/40 backdrop-blur-md rounded-xl border border-gray-700/50 p-3 shadow-xl hover:shadow-purple-500/10 transition-all duration-500">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="p-1 bg-gradient-to-br from-purple-400/20 to-pink-500/20 rounded-md">
+                  <BookOpen className="text-purple-400" size={12} />
+                </div>
+                <h2 className="text-sm font-bold text-white">Current Problem</h2>
+              </div>
+              
+              <div className="bg-gray-700/50 backdrop-blur-sm rounded-lg p-2.5 border border-gray-600/50 hover:border-purple-400/50 transition-all duration-300">
+                <div className="flex justify-between items-start mb-1">
+                  <h3 className="text-xs font-semibold text-white flex-1 leading-tight">
+                    {currentQuestion?.name}
+                  </h3>
+                  <span className={`px-1.5 py-0.5 rounded-full text-xs font-bold ml-2 shadow-lg ${
+                    currentQuestion?.difficulty === 'Easy' ? 'bg-gradient-to-r from-green-500 to-green-600 text-white' :
+                    currentQuestion?.difficulty === 'Medium' ? 'bg-gradient-to-r from-yellow-500 to-orange-500 text-white' : 
+                    'bg-gradient-to-r from-red-500 to-red-600 text-white'
+                  }`}>
+                    {currentQuestion?.difficulty}
+                  </span>
+                </div>
+                
+                <div className="flex items-center gap-2 text-xs">
+                  {(buttonClicked === "Submit" && verdict === "Accepted") && (
+                    <div className="flex items-center gap-1 text-green-400 animate-bounce-slow">
+                      <CheckCircle size={10} />
+                      <span className="font-medium">Solved!</span>
+                    </div>
+                  )}
+                  {currentQuestion?.attempts && (
+                    <div className="flex items-center gap-1 text-orange-400">
+                      <Zap size={10} />
+                      <span>{currentQuestion.attempts} attempts</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Enhanced Navigation - Smaller */}
+          <div className="flex justify-between items-center gap-1.5 animate-fade-in">
+            <button
+              onClick={() => navigateQuestion('prev')}
+              disabled={activeSession.currentQuestionIndex === 0}
+              className="flex-1 px-2 py-1.5 bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-500 hover:to-gray-600 disabled:from-gray-800 disabled:to-gray-800 disabled:text-gray-500 text-white text-xs rounded-lg flex items-center justify-center gap-1 transition-all duration-300 transform hover:scale-105 disabled:hover:scale-100 shadow-lg"
+            >
+              <ChevronLeft size={12} />
+              Previous
+            </button>
+
+            <button
+              onClick={() => setShowQuestionsList(true)}
+              className="flex-1 px-2 py-1.5 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white text-xs rounded-lg flex items-center justify-center gap-1 transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-blue-500/25"
+            >
+              <Eye size={12} />
+              View All
+            </button>
+
+            <button
+              onClick={() => navigateQuestion('next')}
+              disabled={activeSession.currentQuestionIndex === activeSession.session.questions.length - 1}
+              className="flex-1 px-2 py-1.5 bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-500 hover:to-gray-600 disabled:from-gray-800 disabled:to-gray-800 disabled:text-gray-500 text-white text-xs rounded-lg flex items-center justify-center gap-1 transition-all duration-300 transform hover:scale-105 disabled:hover:scale-100 shadow-lg"
+            >
+              Next
+              <ChevronRight size={12} />
+            </button>
+          </div>
+
+          {/* Enhanced Questions List Modal - Smaller */}
+          {showQuestionsList && (
+            <div className="fixed inset-0 bg-black/75 backdrop-blur-md flex items-center justify-center z-50 animate-fade-in">
+              <div className="bg-gray-800/90 backdrop-blur-md rounded-xl p-3 w-full max-w-[280px] max-h-[300px] border border-gray-600/50 shadow-2xl animate-scale-in">
+                <div className="flex justify-between items-center mb-2">
+                  <h4 className="text-sm font-bold text-white flex items-center gap-1">
+                    <BookOpen className="text-blue-400" size={14} />
+                    All Questions
+                  </h4>
+                  <button
+                    onClick={() => setShowQuestionsList(false)}
+                    className="text-gray-400 hover:text-white transition-colors p-0.5 hover:bg-gray-700/50 rounded-md"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+                <div className="space-y-1 overflow-y-auto max-h-[220px] custom-scrollbar">
+                  {activeSession.session.questions.map((question, index) => (
+                    <div
+                      key={question._id}
+                      className={`p-2 rounded-lg cursor-pointer transition-all duration-300 border ${
+                        index === activeSession.currentQuestionIndex 
+                          ? 'bg-gradient-to-r from-blue-600/50 to-purple-600/50 border-blue-400/50 text-white shadow-lg' 
+                          : 'bg-gray-700/50 hover:bg-gray-600/50 border-gray-600/30 hover:border-gray-500/50'
+                      } hover:scale-[1.02]`}
+                      onClick={() => {
+                        setActiveSession(prev => prev ? {
+                          ...prev,
+                          currentQuestionIndex: index,
+                          questionStartTime: Date.now()
+                        } : null);
+                        window.open(question.leetcodeUrl, '_blank');
+                        setShowQuestionsList(false);
+                      }}
+                    >
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="text-white font-medium text-xs leading-tight flex-1 mr-1">
+                          {question.name}
+                        </span>
+                        {question.completed && (
+                          <CheckCircle className="text-green-400 flex-shrink-0" size={10} />
+                        )}
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className={`text-xs px-1 py-0.5 rounded-full font-medium ${
+                          question.difficulty === 'Easy' ? 'bg-green-500/20 text-green-400' :
+                          question.difficulty === 'Medium' ? 'bg-yellow-500/20 text-yellow-400' :
+                          'bg-red-500/20 text-red-400'
+                        }`}>
+                          {question.difficulty}
+                        </span>
+                        {question.attempts && (
+                          <span className="text-xs text-orange-400 bg-orange-500/20 px-1 py-0.5 rounded-full">
+                            {question.attempts} attempts
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <style>{`
+          @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(180deg); }
+          }
+          @keyframes float-delayed {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(10px) rotate(-180deg); }
+          }
+          @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+          }
+          @keyframes scale-in {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+          }
+          @keyframes fade-in {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes slide-down {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes slide-up {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes bounce-slow {
+            0%, 20%, 53%, 80%, 100% { transform: translateY(0); }
+            40%, 43% { transform: translateY(-8px); }
+            70% { transform: translateY(-4px); }
+            90% { transform: translateY(-2px); }
+          }
+          .animate-float { animation: float 4s ease-in-out infinite; }
+          .animate-float-delayed { animation: float-delayed 6s ease-in-out infinite; }
+          .animate-shimmer { animation: shimmer 2s infinite; }
+          .animate-scale-in { animation: scale-in 0.3s ease-out; }
+          .animate-fade-in { animation: fade-in 0.6s ease-out; }
+          .animate-slide-down { animation: slide-down 0.6s ease-out; }
+          .animate-slide-up { animation: slide-up 0.6s ease-out; }
+          .animate-bounce-slow { animation: bounce-slow 2s infinite; }
+          .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+          .custom-scrollbar::-webkit-scrollbar-track { background: rgba(55, 65, 81, 0.1); border-radius: 10px; }
+          .custom-scrollbar::-webkit-scrollbar-thumb { background: linear-gradient(to bottom, #3b82f6, #8b5cf6); border-radius: 10px; }
+          .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: linear-gradient(to bottom, #2563eb, #7c3aed); }
+        `}</style>
+      </div> 
     );
   }
 
   if (activeSession && !activeSession.isRunning) {
-    // Stopped Session View
+    // Enhanced Stopped Session View - Smaller
     return (
-      <div className="bg-slate-800 text-white h-full max-w-[380px] mx-auto p-2">
-        <div className="w-full">
-          <div className="bg-slate-700 rounded-lg p-3">
-            <div className="flex justify-between items-center mb-2">
-              <h3 className="text-lg font-semibold text-yellow-400">Session Paused</h3>
-              <button
-                onClick={() => setActiveSession(null)}
-                className="px-2 py-1 bg-slate-600 hover:bg-slate-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
-              >
-                <ChevronLeft size={14} />
-                Back
-              </button>
-            </div>
-            <p className="text-gray-300 mb-3 text-sm">Session "{activeSession.session.name}" is currently paused.</p>
-            <div className="text-xl font-mono text-blue-400 mb-3">
-              Time Elapsed: {formatTime(activeSession.elapsedTime)}
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={resumeSession}
-                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
-              >
-                <Play size={14} />
-                Resume
-              </button>
-              <button
-                onClick={finishSession}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
-              >
-                <Square size={14} />
-                End
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Main Sessions View
-  return (
-    <div className="bg-slate-800 text-white h-full max-w-[380px] mx-auto p-2">
-      <div className="w-full">
-        <div className="flex justify-between items-center mb-4">
-          <h1 className="text-2xl font-bold text-yellow-400">DSA Practice Sheet</h1>
-          <button className="text-blue-400 hover:text-blue-300 text-xs transition-colors">View all</button>
+      <div className="h-full bg-gradient-to-br from-gray-950 via-gray-900 to-black text-white relative overflow-hidden">
+        {/* Background decoration */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-1/4 right-1/4 w-20 h-20 bg-orange-400/10 rounded-full blur-2xl animate-pulse-slow"></div>
+          <div className="absolute bottom-1/4 left-1/4 w-20 h-20 bg-blue-500/10 rounded-full blur-2xl animate-pulse-slow" style={{ animationDelay: '1s' }}></div>
         </div>
 
-        <div className="bg-slate-700 rounded-lg p-3 mb-4">
-          <div className="flex justify-between items-center mb-3">
-            <h2 className="text-lg font-semibold text-white">Practice Sessions</h2>
-            <button
-              onClick={() => setShowCreateForm(true)}
-              className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
-            >
-              <Plus size={14} />
-              Create
-            </button>
-          </div>
-
-          {/* Create Session Form */}
-          {showCreateForm && (
-            <div className="bg-slate-600 rounded-lg p-3 mb-3 border border-slate-500">
-              <h3 className="text-base font-semibold text-white mb-2">Create New Session</h3>
-              
-              <div className="mb-2">
-                <label className="block text-xs font-medium text-gray-300 mb-1">Session Name</label>
-                <input
-                  type="text"
-                  value={sessionName}
-                  onChange={(e) => setSessionName(e.target.value)}
-                  className="w-full p-2 bg-slate-500 border border-slate-400 rounded-lg text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter session name"
-                />
+        <div className="relative z-10 p-3 h-full flex items-center justify-center">
+          <div className="w-full max-w-xs animate-scale-in">
+            <div className="bg-gray-800/40 backdrop-blur-md rounded-xl border border-gray-700/50 p-4 shadow-2xl">
+              <div className="text-center mb-4">
+                <div className="w-12 h-12 mx-auto mb-3 bg-gradient-to-br from-orange-400/20 to-red-500/20 rounded-full flex items-center justify-center">
+                  <Square className="text-orange-400" size={20} />
+                </div>
+                <h3 className="text-lg font-bold text-white mb-1">Session Paused</h3>
+                <p className="text-gray-300 text-xs">
+                  "{activeSession.session.name}" is currently paused
+                </p>
               </div>
 
-              <div className="mb-3">
-                <label className="block text-xs font-medium text-gray-300 mb-1">Questions</label>
-                {questions.map((question, index) => (
-                  <div key={index} className="bg-slate-500 p-2 rounded-lg mb-2 border border-slate-400">
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-xs font-medium text-gray-300">Question {index + 1}</span>
-                      {questions.length > 1 && (
-                        <button
-                          onClick={() => removeQuestion(index)}
-                          className="text-red-400 hover:text-red-300 transition-colors"
-                        >
-                          <X size={14} />
-                        </button>
-                      )}
-                    </div>
-                    <input
-                      type="text"
-                      value={question.name}
-                      onChange={(e) => updateQuestion(index, 'name', e.target.value)}
-                      className="w-full p-1 bg-slate-400 border border-slate-300 rounded-lg text-xs text-white placeholder-gray-400 mb-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="Question name"
-                    />
-                    <input
-                      type="url"
-                      value={question.leetcodeUrl}
-                      onChange={(e) => updateQuestion(index, 'leetcodeUrl', e.target.value)}
-                      className="w-full p-1 bg-slate-400 border border-slate-300 rounded-lg text-xs text-white placeholder-gray-400 mb-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="LeetCode URL"
-                    />
-                    <select
-                      value={question.difficulty}
-                      onChange={(e) => updateQuestion(index, 'difficulty', e.target.value as 'Easy' | 'Medium' | 'Hard')}
-                      className="p-1 bg-slate-400 border border-slate-300 rounded-lg text-xs text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="Easy">Easy</option>
-                      <option value="Medium">Medium</option>
-                      <option value="Hard">Hard</option>
-                    </select>
+              <div className="bg-gray-700/50 backdrop-blur-sm rounded-lg p-3 mb-4 border border-gray-600/50">
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1 mb-1">
+                    <Timer className="text-blue-400" size={14} />
+                    <span className="text-gray-300 font-medium text-sm">Time Elapsed</span>
                   </div>
-                ))}
-                
-                <button
-                  onClick={addQuestion}
-                  className="w-full p-2 border-2 border-dashed border-slate-400 rounded-lg text-xs text-slate-400 hover:border-slate-300 hover:text-slate-300 transition-colors"
-                >
-                  + Add Another Question
-                </button>
+                  <div className="text-xl font-mono text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 font-bold">
+                    {formatTime(activeSession.elapsedTime)}
+                  </div>
+                </div>
               </div>
 
               <div className="flex gap-2">
                 <button
-                  onClick={handleCreateSession}
-                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-xs rounded-lg transition-colors"
+                  onClick={resumeSession}
+                  className="flex-1 px-3 py-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-medium text-sm rounded-lg flex items-center justify-center gap-1 transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-green-500/25"
                 >
-                  Create
+                  <Play size={12} />
+                  Resume
                 </button>
                 <button
-                  onClick={() => {
-                    setShowCreateForm(false);
-                    setSessionName('');
-                    setQuestions([{ _id: '', name: '', leetcodeUrl: '', difficulty: 'Medium' }]);
-                  }}
-                  className="px-4 py-2 bg-slate-600 hover:bg-slate-700 text-xs rounded-lg transition-colors"
+                  onClick={finishSession}
+                  className="flex-1 px-3 py-2 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-medium text-sm rounded-lg flex items-center justify-center gap-1 transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-red-500/25"
                 >
-                  Cancel
+                  <CheckCircle size={12} />
+                  End
                 </button>
               </div>
-            </div>
-          )}
 
-          {/* Sessions List */}
-          <div className="space-y-2">
-            {sessions.length === 0 ? (
-              <div className="text-center py-6">
-                <p className="text-gray-400 text-base">No sessions created yet.</p>
-                <p className="text-gray-500 text-xs">Create your first session to get started!</p>
+              <button
+                onClick={() => setActiveSession(null)}
+                className="w-full mt-2 px-3 py-1.5 bg-gray-600/50 hover:bg-gray-600/70 text-gray-300 text-xs rounded-lg flex items-center justify-center gap-1 transition-all duration-300"
+              >
+                <ChevronLeft size={12} />
+                Back to Sessions
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <style>{`
+          @keyframes pulse-slow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+          }
+          @keyframes scale-in {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+          }
+          .animate-pulse-slow { animation: pulse-slow 3s ease-in-out infinite; }
+          .animate-scale-in { animation: scale-in 0.3s ease-out; }
+        `}</style>
+      </div>
+    );
+  }
+
+  // Enhanced Main Sessions View - Smaller
+  return (
+    <div className="h-full bg-gradient-to-br from-gray-950 via-gray-900 to-black text-white relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-10 -right-10 w-24 h-24 bg-yellow-400/5 rounded-full blur-2xl animate-float"></div>
+        <div className="absolute -bottom-10 -left-10 w-24 h-24 bg-purple-500/5 rounded-full blur-2xl animate-float-delayed"></div>
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-blue-500/3 rounded-full blur-2xl animate-pulse-slow"></div>
+      </div>
+
+      <div className="relative z-10 p-3 h-full overflow-y-auto custom-scrollbar">
+        {/* Enhanced Header - Smaller */}
+        <div className="mb-4 animate-slide-down">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 bg-gradient-to-br from-yellow-400/20 to-orange-500/20 rounded-lg">
+                <BookOpen className="text-yellow-400" size={18} />
               </div>
-            ) : (
-              sessions.map((session) => (
-                <div key={session._id} className="bg-slate-600 rounded-lg p-2 border border-slate-500">
-                  <div className="flex justify-between items-center">
-                    <div className="flex-1">
-                      <h3 className="text-base font-semibold text-white mb-1">{session.name}</h3>
-                      <div className="flex items-center gap-2 text-xs text-gray-300">
-                        <span>{session.questions.length} questions</span>
-                        {session.completedQuestions !== undefined && (
-                          <>
-                            Completed: {session.completedQuestions}/{session.questions.length}
-                          </>
-                        )}
-                      </div>
-                      {session.totalTimeSpent && (
-                        <div className="text-xs text-blue-400 mt-0.5">
-                          Total time: {formatTime(session.totalTimeSpent)}
+              <div>
+                <h1 className="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500">
+                  Practice Sessions
+                </h1>
+                <p className="text-gray-400 text-xs">Build your coding skills systematically</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Enhanced Sessions Container - Clean Layout */}
+        <div className="bg-gray-800/30 backdrop-blur-md rounded-xl border border-gray-700/50 shadow-xl animate-fade-in">
+          <div className="p-3">
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="text-sm font-bold text-white flex items-center gap-1.5">
+                <Trophy className="text-yellow-400" size={14} />
+                Your Sessions
+              </h2>
+              <button
+                onClick={() => setShowCreateForm(true)}
+                className="px-2.5 py-1 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white text-xs rounded-md flex items-center gap-1 transition-all duration-200 shadow-lg hover:shadow-blue-500/25"
+              >
+                <Plus size={10} />
+                Create New
+              </button>
+            </div>
+
+            {/* Enhanced Create Session Form - Clean Layout */}
+            {showCreateForm && (
+              <div className="bg-gray-700/50 backdrop-blur-sm rounded-lg p-3 mb-3 border border-gray-600/50 animate-scale-in">
+                <h3 className="text-sm font-bold text-white mb-2 flex items-center gap-1.5">
+                  <Plus className="text-green-400" size={14} />
+                  Create New Session
+                </h3>
+                
+                <div className="space-y-2">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-300 mb-1">Session Name</label>
+                    <input
+                      type="text"
+                      value={sessionName}
+                      onChange={(e) => setSessionName(e.target.value)}
+                      className="w-full p-2 bg-gray-600/50 border border-gray-500/50 rounded-md text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                      placeholder="e.g., 'Arrays & Hashing'"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-gray-300 mb-1">Questions</label>
+                    <div className="space-y-2">
+                      {questions.map((question, index) => (
+                        <div key={index} className="bg-gray-600/30 backdrop-blur-sm p-2 rounded-md border border-gray-500/30">
+                          <div className="flex justify-between items-center mb-1">
+                            <span className="text-xs font-medium text-gray-300">Question {index + 1}</span>
+                            {questions.length > 1 && (
+                              <button
+                                onClick={() => removeQuestion(index)}
+                                className="text-red-400 hover:text-red-300 transition-colors p-0.5 hover:bg-red-400/10 rounded"
+                              >
+                                <X size={10} />
+                              </button>
+                            )}
+                          </div>
+                          
+                          <div className="space-y-1">
+                            <input
+                              type="text"
+                              value={question.name}
+                              onChange={(e) => updateQuestion(index, 'name', e.target.value)}
+                              className="w-full p-1.5 bg-gray-500/50 border border-gray-400/50 rounded text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all duration-200"
+                              placeholder="Question name"
+                            />
+                            <input
+                              type="url"
+                              value={question.leetcodeUrl}
+                              onChange={(e) => updateQuestion(index, 'leetcodeUrl', e.target.value)}
+                              className="w-full p-1.5 bg-gray-500/50 border border-gray-400/50 rounded text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all duration-200"
+                              placeholder="LeetCode URL"
+                            />
+                            <select
+                              value={question.difficulty}
+                              onChange={(e) => updateQuestion(index, 'difficulty', e.target.value as 'Easy' | 'Medium' | 'Hard')}
+                              className="w-full p-1.5 bg-gray-500/50 border border-gray-400/50 rounded text-xs text-white focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all duration-200"
+                            >
+                              <option value="Easy">Easy</option>
+                              <option value="Medium">Medium</option>
+                              <option value="Hard">Hard</option>
+                            </select>
+                          </div>
                         </div>
-                      )}
+                      ))}
                     </div>
+                    
                     <button
-                      onClick={() => startSession(session)}
-                      className="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-xs rounded-lg flex items-center gap-1 transition-colors"
+                      onClick={addQuestion}
+                      className="w-full mt-2 p-2 border border-dashed border-gray-400/50 rounded text-xs text-gray-400 hover:border-gray-300/70 hover:text-gray-300 transition-all duration-200 hover:bg-gray-600/10"
                     >
-                      <Play size={14} />
-                      Start
+                      + Add Another Question
                     </button>
                   </div>
                 </div>
-              ))
+
+                <div className="flex gap-2 mt-3">
+                  <button
+                    onClick={handleCreateSession}
+                    className="flex-1 px-3 py-1.5 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-medium text-xs rounded-md transition-all duration-200 shadow-lg hover:shadow-green-500/25"
+                  >
+                    Create Session
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowCreateForm(false);
+                      setSessionName('');
+                      setQuestions([{ _id: '', name: '', leetcodeUrl: '', difficulty: 'Medium' }]);
+                    }}
+                    className="flex-1 px-3 py-1.5 bg-gray-600/50 hover:bg-gray-600/70 text-gray-300 font-medium text-xs rounded-md transition-all duration-200"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
             )}
+
+            {/* Enhanced Sessions List - Clean Layout */}
+            <div className="space-y-2">
+              {sessions.length === 0 ? (
+                <div className="text-center py-6 animate-fade-in">
+                  <div className="w-12 h-12 mx-auto mb-2 bg-gradient-to-br from-gray-600/20 to-gray-700/20 rounded-full flex items-center justify-center">
+                    <BookOpen className="text-gray-400" size={20} />
+                  </div>
+                  <p className="text-gray-400 text-sm font-medium mb-1">No sessions created yet</p>
+                  <p className="text-gray-500 text-xs">Create your first session to start your coding journey!</p>
+                </div>
+              ) : (
+                sessions.map((session, index) => (
+                  <div 
+                    key={session._id} 
+                    className="bg-gray-700/40 backdrop-blur-sm rounded-lg p-3 border border-gray-600/50 hover:border-yellow-400/30 transition-all duration-300 group animate-slide-up"
+                    style={{ animationDelay: `${index * 50}ms` }}
+                  >
+                    {/* Session Header */}
+                    <div className="flex items-start justify-between mb-2">
+                      <h3 className="text-sm font-bold text-white flex-1 mr-2 truncate group-hover:text-yellow-100 transition-colors duration-300">
+                        {session.name}
+                      </h3>
+                      <button
+                        onClick={() => startSession(session)}
+                        className="flex-shrink-0 px-3 py-1 bg-gradient-to-r from-yellow-500 to-orange-600 hover:from-yellow-600 hover:to-orange-700 text-white font-semibold text-xs rounded-md flex items-center gap-1 transition-all duration-200 shadow-lg hover:shadow-yellow-500/25"
+                      >
+                        <Play size={10} />
+                        Start
+                      </button>
+                    </div>
+
+                    {/* Session Stats */}
+                    <div className="grid grid-cols-2 gap-3 mb-2">
+                      <div className="flex items-center gap-1">
+                        <Target className="text-blue-400 flex-shrink-0" size={10} />
+                        <span className="text-xs text-gray-300">{session.questions.length} questions</span>
+                      </div>
+                      {session.completedQuestions !== undefined && (
+                        <div className="flex items-center gap-1">
+                          <CheckCircle className="text-green-400 flex-shrink-0" size={10} />
+                          <span className="text-xs text-gray-300">{session.completedQuestions}/{session.questions.length} completed</span>
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Time Spent */}
+                    {session.totalTimeSpent && (
+                      <div className="flex items-center gap-1 mb-2">
+                        <Clock className="text-blue-400 flex-shrink-0" size={10} />
+                        <span className="text-xs text-blue-400">Total: {formatTime(session.totalTimeSpent)}</span>
+                      </div>
+                    )}
+                    
+                    {/* Progress Bar */}
+                    {session.completedQuestions !== undefined && session.questions.length > 0 && (
+                      <div>
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-xs text-gray-400">Progress</span>
+                          <span className="text-xs text-gray-400">
+                            {Math.round((session.completedQuestions / session.questions.length) * 100)}%
+                          </span>
+                        </div>
+                        <div className="w-full bg-gray-600/50 rounded-full h-1">
+                          <div 
+                            className="bg-gradient-to-r from-green-500 to-blue-500 h-1 rounded-full transition-all duration-500 ease-out"
+                            style={{ 
+                              width: `${(session.completedQuestions / session.questions.length) * 100}%` 
+                            }}
+                          ></div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       </div>
+
+      <style>{`
+        @keyframes float {
+          0%, 100% { transform: translateY(0px) rotate(0deg); }
+          50% { transform: translateY(-15px) rotate(180deg); }
+        }
+        @keyframes float-delayed {
+          0%, 100% { transform: translateY(0px) rotate(0deg); }
+          50% { transform: translateY(15px) rotate(-180deg); }
+        }
+        @keyframes pulse-slow {
+          0%, 100% { opacity: 0.3; }
+          50% { opacity: 0.8; }
+        }
+        @keyframes fade-in {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slide-down {
+          from { opacity: 0; transform: translateY(-20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slide-up {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes scale-in {
+          0% { transform: scale(0.95); opacity: 0; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        .animate-float-delayed { animation: float-delayed 8s ease-in-out infinite; }
+        .animate-pulse-slow { animation: pulse-slow 3s ease-in-out infinite; }
+        .animate-fade-in { animation: fade-in 0.6s ease-out; }
+        .animate-slide-down { animation: slide-down 0.6s ease-out; }
+        .animate-slide-up { animation: slide-up 0.6s ease-out; }
+        .animate-scale-in { animation: scale-in 0.4s ease-out; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(55, 65, 81, 0.1); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: linear-gradient(to bottom, #fbbf24, #f59e0b); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: linear-gradient(to bottom, #f59e0b, #d97706); }
+      `}</style>
     </div>
   );
 }
