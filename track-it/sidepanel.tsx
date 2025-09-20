@@ -7,6 +7,7 @@ import LeetCodeLogin from "./components/LeetCodeLogin"
 import AITab from "./components/AITab"
 import PracticeSessions from "./components/Sessions/PracticeSessions"
 import Stopwatch from "~components/Stopwatch"
+import CelebrationOverlay from "~components/CelebrationOverlay"
 
 type LeetCodeUser = { username: string; avatar: string; ranking: number }
 console.log("Sidepanel script loaded")
@@ -27,6 +28,8 @@ function IndexSidePanel() {
   const [timerStopped, setTimerStopped] = useState(false) 
   const [isAccepted, setIsAccepted] = useState(false)
   const [frozenElapsed, setFrozenElapsed] = useState<number>(0)
+
+  const [showCelebration, setShowCelebration] = useState(false)
 
   useEffect(() => {
     let interval: number | null = null
@@ -78,6 +81,7 @@ function IndexSidePanel() {
           setButtonClicked("Submit")
           const accepted = msg.verdict === "Accepted"
           setIsAccepted(accepted)
+          setShowCelebration(true)
 
           if (accepted) {
             setTimerStopped(true)
@@ -222,6 +226,15 @@ function IndexSidePanel() {
 
   if (leetcodeUser) {
     return (
+      <>
+      {showCelebration && (
+        <CelebrationOverlay
+          questionName={title}
+          buttonClicked={buttonClicked ?? "—"}
+          verdict={verdict}
+          onClose={() => setShowCelebration(false)}
+        />
+      )}
       <div className="h-screen w-full max-w-[440px] bg-gradient-to-br from-gray-950 via-gray-900 to-black text-gray-200 overflow-hidden relative">
         {/* Background decoration */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -356,12 +369,16 @@ function IndexSidePanel() {
                   </div>
 
                   {(buttonClicked === "Submit" && verdict === "Accepted") && (
+                      <>
                     <div className="mt-4 p-4 bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-xl border border-green-400/30 animate-celebrate">
                       <div className="flex items-center gap-2 text-green-400">
                         <CheckCircle className="animate-bounce" size={20} />
                         <span className="font-semibold">🎉 Problem Solved!</span>
+                        
                       </div>
                     </div>
+                    
+                        </>
                   )}
                 </div>
               )}
@@ -399,6 +416,7 @@ function IndexSidePanel() {
           </div>
         </div>
       </div>
+                        </>
     )
   }
 
@@ -426,7 +444,9 @@ function IndexSidePanel() {
             </div>
           </div>
         </div>
+        
       </div>
+      
     )
   }
 
@@ -434,6 +454,7 @@ function IndexSidePanel() {
     <div className="animate-fade-in">
       <LeetCodeLogin onLogin={openLeetCodeLogin} />
     </div>
+    
   )
 }
 
