@@ -108,7 +108,7 @@ chrome.runtime.onMessage.addListener((msg: any) => {
       console.warn("Could not find editor or textarea to insert code")
     } catch (err) {
       console.error("Failed to insert code", err)
-    }
+    } 
   }
 })
 

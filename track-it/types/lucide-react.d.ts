@@ -33,6 +33,8 @@ declare module "lucide-react" {
   export const Timer: React.FC<IconProps>
   export const Zap: React.FC<IconProps>
   export const MessageCircle: React.FC<IconProps>
+  export const Brain: React.FC<IconProps>
+  export const FileText: React.FC<IconProps>
 }
 
 
