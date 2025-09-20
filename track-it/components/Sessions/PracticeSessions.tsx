@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, Play, Square, RotateCcw, Eye, ChevronRight, ChevronDown, Plus, X, Trophy, Timer, Target, CheckCircle, Clock, BookOpen, Zap } from 'lucide-react';
+import Stopwatch from '~components/Stopwatch';
 
 interface Question {
   _id?: string;
@@ -224,6 +225,13 @@ const PracticeSession: React.FC = () => {
       }
     };
   }, []); // run only once on mount
+
+  useEffect(() => {
+    if (verdict === "Accepted" && buttonClicked === "Submit" && activeSession) {
+      handleQuestionCompleted()
+    }
+  }, [verdict, buttonClicked])
+
 
   const fetchSessions = async (username: string) => {
     try {
@@ -485,14 +493,17 @@ const PracticeSession: React.FC = () => {
                 <div className="flex items-center justify-center gap-2">
                   <Clock className="text-blue-400 animate-pulse" size={14} />
                   <div className="text-lg font-mono text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 font-bold">
-                    {formatTime(activeSession.elapsedTime)}
+                    <Stopwatch
+                      verdict={verdict}
+                      buttonClicked={buttonClicked ?? ""}
+                      question={title}
+                    />
                   </div>
                   <div className="flex items-center gap-1">
-                    <div className="w-1 h-1 bg-green-400 rounded-full animate-pulse"></div>
-                    <span className="text-xs text-green-400">LIVE</span>
                   </div>
                 </div>
               </div>
+
             </div>
           </div>
 
