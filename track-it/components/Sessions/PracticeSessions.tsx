@@ -460,7 +460,7 @@ const PracticeSession: React.FC = () => {
           <div className="absolute -bottom-10 -left-10 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl animate-float-delayed"></div>
         </div>
 
-        <div className="relative z-10 p-3 h-full overflow-y-auto custom-scrollbar">
+        <div className="relative z-10 p-1 h-full overflow-y-auto custom-scrollbar">
           {/* Header with enhanced stopwatch - Smaller */}
           <div className="mb-3 animate-slide-down">
             <div className="bg-gray-800/40 backdrop-blur-md rounded-xl border border-gray-700/50 p-3 shadow-2xl">
@@ -817,7 +817,7 @@ const PracticeSession: React.FC = () => {
         <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-blue-500/3 rounded-full blur-2xl animate-pulse-slow"></div>
       </div>
 
-      <div className="relative z-10 p-3 h-full overflow-y-auto custom-scrollbar">
+      <div className="relative z-10 p-2 h-full overflow-y-auto custom-scrollbar">
         {/* Enhanced Header - Smaller */}
         <div className="mb-4 animate-slide-down">
           <div className="flex justify-between items-center">
@@ -837,7 +837,7 @@ const PracticeSession: React.FC = () => {
 
         {/* Enhanced Sessions Container - Clean Layout */}
         <div className="bg-gray-800/30 backdrop-blur-md rounded-xl border border-gray-700/50 shadow-xl animate-fade-in">
-          <div className="p-3">
+          <div className="p-1">
             <div className="flex justify-between items-center mb-3">
               <h2 className="text-sm font-bold text-white flex items-center gap-1.5">
                 <Trophy className="text-yellow-400" size={14} />

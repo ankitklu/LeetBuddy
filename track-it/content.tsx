@@ -11,7 +11,7 @@ const script = document.createElement("script")
 script.src = chrome.runtime.getURL("inject-fetch.js")
 document.documentElement.appendChild(script)
 script.remove()
-
+ 
 // Listen for verdicts 
 window.addEventListener("leetcode-verdict", (event: any) => {
   const detail = event.detail
@@ -111,13 +111,13 @@ chrome.runtime.onMessage.addListener((msg: any) => {
     } 
   }
 })
-
+ 
 function listenForButtonClicks() {
   document.addEventListener("click", (e) => {
     const target = e.target as HTMLElement
     if (!target) return
 
-    // Check for Submit button
+    // Check for Submit button 
     if (
       target.textContent?.trim() === "Submit" ||
       target.textContent?.trim() === "Run"

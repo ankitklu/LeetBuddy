@@ -313,7 +313,7 @@ function IndexSidePanel() {
 
           {/* Tab Content */}
           <div className="bg-gray-800/20 backdrop-blur-md rounded-2xl border border-gray-700/30 shadow-2xl min-h-[65vh] overflow-hidden">
-            <div className="p-6 h-full overflow-y-auto custom-scrollbar">
+            <div className="p-2 h-full overflow-y-auto custom-scrollbar">
               {activeTab === "profile" && (
                 <div className="space-y-6 animate-fade-in">
                   <div className="flex items-center gap-3 mb-6">

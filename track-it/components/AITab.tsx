@@ -213,7 +213,7 @@ const cursorRef = useRef<ReturnType<typeof setTimeout>>()
           </div>
           
           {/* Content area */}
-          <div className="p-4 min-h-[300px] relative">
+          <div className="p-2 min-h-[300px] relative">
             <div className="flex items-start gap-3">
               {/* Line numbers */}
               <div className="text-gray-500 text-sm font-mono leading-relaxed select-none">
