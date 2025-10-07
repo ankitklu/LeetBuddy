@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { BarChart2, Calendar, Clock, Code, TrendingUp, Award } from "lucide-react";
+import { BarChart2, Calendar, Clock, Code, TrendingUp, Award, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface Submission {
   _id: string;
@@ -22,6 +22,9 @@ export default function StatsTab({ username }: StatsTabProps) {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  
+  const ITEMS_PER_PAGE = 3;
 
   useEffect(() => {
     fetchAvailableMonths();
@@ -33,6 +36,10 @@ export default function StatsTab({ username }: StatsTabProps) {
       fetchStats();
     }
   }, [selectedMonth, username]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedMonth]);
 
   const fetchAvailableMonths = async () => {
     try {
@@ -104,25 +111,40 @@ export default function StatsTab({ username }: StatsTabProps) {
     });
   };
 
+  const totalPages = Math.ceil(submissions.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const currentSubmissions = submissions.slice(startIndex, endIndex);
+
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+    }
+  };
+
+  const goToPrevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
+
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-4 animate-fade-in max-w-md">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-gradient-to-br from-yellow-400/20 to-orange-500/20 rounded-lg">
-            <BarChart2 className="text-yellow-400" size={20} />
-          </div>
-          <h3 className="text-lg font-semibold text-white">Statistics</h3>
+      <div className="flex items-center gap-2">
+        <div className="p-2 bg-gradient-to-br from-yellow-400/20 to-orange-500/20 rounded-lg">
+          <BarChart2 className="text-yellow-400" size={18} />
         </div>
+        <h3 className="text-base font-semibold text-white">Statistics</h3>
       </div>
 
       {/* Month Selector */}
-      <div className="flex items-center gap-3">
-        <Calendar className="text-purple-400" size={18} />
+      <div className="flex items-center gap-2">
+        <Calendar className="text-purple-400" size={16} />
         <select
           value={selectedMonth}
           onChange={(e) => setSelectedMonth(e.target.value)}
-          className="flex-1 px-4 py-2 bg-gray-800/50 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-purple-500 transition-colors"
+          className="flex-1 px-3 py-1.5 text-sm bg-gray-800/50 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-purple-500 transition-colors"
         >
           <option value="">All Time</option>
           {availableMonths.map((month) => (
@@ -135,41 +157,41 @@ export default function StatsTab({ username }: StatsTabProps) {
 
       {/* Stats Overview */}
       {stats && (
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-gradient-to-br from-blue-900/30 to-blue-800/30 rounded-xl p-4 border border-blue-500/30 hover:scale-105 transition-transform">
-            <div className="flex items-center gap-2 mb-2">
-              <Award className="text-blue-400" size={18} />
-              <span className="text-blue-300 text-sm font-medium">Problems Solved</span>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="bg-gradient-to-br from-blue-900/30 to-blue-800/30 rounded-lg p-3 border border-blue-500/30">
+            <div className="flex items-center gap-1.5 mb-1">
+              <Award className="text-blue-400" size={14} />
+              <span className="text-blue-300 text-xs font-medium">Solved</span>
             </div>
-            <p className="text-2xl font-bold text-white">{stats.totalSubmissions || 0}</p>
+            <p className="text-xl font-bold text-white">{stats.totalSubmissions || 0}</p>
           </div>
 
-          <div className="bg-gradient-to-br from-green-900/30 to-green-800/30 rounded-xl p-4 border border-green-500/30 hover:scale-105 transition-transform">
-            <div className="flex items-center gap-2 mb-2">
-              <Clock className="text-green-400" size={18} />
-              <span className="text-green-300 text-sm font-medium">Avg Time</span>
+          <div className="bg-gradient-to-br from-green-900/30 to-green-800/30 rounded-lg p-3 border border-green-500/30">
+            <div className="flex items-center gap-1.5 mb-1">
+              <Clock className="text-green-400" size={14} />
+              <span className="text-green-300 text-xs font-medium">Avg Time</span>
             </div>
-            <p className="text-2xl font-bold text-white">
+            <p className="text-xl font-bold text-white">
               {formatTime(Math.round(stats.avgTime || 0))}
             </p>
           </div>
 
-          <div className="bg-gradient-to-br from-purple-900/30 to-purple-800/30 rounded-xl p-4 border border-purple-500/30 hover:scale-105 transition-transform">
-            <div className="flex items-center gap-2 mb-2">
-              <TrendingUp className="text-purple-400" size={18} />
-              <span className="text-purple-300 text-sm font-medium">Avg Attempts</span>
+          <div className="bg-gradient-to-br from-purple-900/30 to-purple-800/30 rounded-lg p-3 border border-purple-500/30">
+            <div className="flex items-center gap-1.5 mb-1">
+              <TrendingUp className="text-purple-400" size={14} />
+              <span className="text-purple-300 text-xs font-medium">Attempts</span>
             </div>
-            <p className="text-2xl font-bold text-white">
+            <p className="text-xl font-bold text-white">
               {(stats.avgAttempts || 0).toFixed(1)}
             </p>
           </div>
 
-          <div className="bg-gradient-to-br from-orange-900/30 to-orange-800/30 rounded-xl p-4 border border-orange-500/30 hover:scale-105 transition-transform">
-            <div className="flex items-center gap-2 mb-2">
-              <Code className="text-orange-400" size={18} />
-              <span className="text-orange-300 text-sm font-medium">Total Time</span>
+          <div className="bg-gradient-to-br from-orange-900/30 to-orange-800/30 rounded-lg p-3 border border-orange-500/30">
+            <div className="flex items-center gap-1.5 mb-1">
+              <Code className="text-orange-400" size={14} />
+              <span className="text-orange-300 text-xs font-medium">Total</span>
             </div>
-            <p className="text-2xl font-bold text-white">
+            <p className="text-xl font-bold text-white">
               {formatTime(stats.totalTime || 0)}
             </p>
           </div>
@@ -178,19 +200,19 @@ export default function StatsTab({ username }: StatsTabProps) {
 
       {/* Top Topics */}
       {stats?.topicCounts && Object.keys(stats.topicCounts).length > 0 && (
-        <div className="bg-gray-800/30 rounded-xl p-4 border border-gray-700/50">
-          <h4 className="text-white font-semibold mb-3 flex items-center gap-2">
-            <Code size={18} className="text-yellow-400" />
+        <div className="bg-gray-800/30 rounded-lg p-3 border border-gray-700/50">
+          <h4 className="text-white text-sm font-semibold mb-2 flex items-center gap-1.5">
+            <Code size={14} className="text-yellow-400" />
             Top Topics
           </h4>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {Object.entries(stats.topicCounts)
               .sort((a: any, b: any) => b[1] - a[1])
-              .slice(0, 10)
+              .slice(0, 6)
               .map(([topic, count]: [string, any]) => (
                 <span
                   key={topic}
-                  className="px-3 py-1 bg-gradient-to-r from-purple-500/20 to-blue-500/20 border border-purple-500/30 rounded-full text-sm text-purple-300 hover:scale-105 transition-transform"
+                  className="px-2 py-0.5 bg-gradient-to-r from-purple-500/20 to-blue-500/20 border border-purple-500/30 rounded-full text-xs text-purple-300"
                 >
                   {topic} ({count})
                 </span>
@@ -200,64 +222,119 @@ export default function StatsTab({ username }: StatsTabProps) {
       )}
 
       {/* Submissions List */}
-      <div className="space-y-3">
-        <h4 className="text-white font-semibold flex items-center gap-2">
-          <Clock size={18} className="text-blue-400" />
-          Recent Submissions
-        </h4>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h4 className="text-white text-sm font-semibold flex items-center gap-1.5">
+            <Clock size={14} className="text-blue-400" />
+            Recent Submissions
+          </h4>
+          {submissions.length > 0 && (
+            <span className="text-xs text-gray-400">
+              {startIndex + 1}-{Math.min(endIndex, submissions.length)} of {submissions.length}
+            </span>
+          )}
+        </div>
         
         {loading ? (
-          <div className="text-center py-8">
-            <div className="w-8 h-8 border-4 border-purple-500/30 border-t-purple-500 rounded-full animate-spin mx-auto"></div>
+          <div className="text-center py-6">
+            <div className="w-6 h-6 border-3 border-purple-500/30 border-t-purple-500 rounded-full animate-spin mx-auto"></div>
           </div>
         ) : submissions.length === 0 ? (
-          <div className="text-center py-8 text-gray-400">
-            <Code size={48} className="mx-auto mb-3 opacity-30" />
-            <p>No submissions yet for this period</p>
+          <div className="text-center py-6 text-gray-400">
+            <Code size={36} className="mx-auto mb-2 opacity-30" />
+            <p className="text-xs">No submissions yet</p>
           </div>
         ) : (
-          submissions.map((sub) => (
-            <div
-              key={sub._id}
-              className="bg-gray-800/30 rounded-xl p-4 border border-gray-700/50 hover:border-purple-500/50 transition-all hover:scale-[1.02]"
-            >
-              <div className="flex justify-between items-start mb-2">
-                <h5 className="text-white font-medium">{sub.questionName}</h5>
-                <span className="text-xs text-gray-400">{formatDate(sub.submittedAt)}</span>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-2 text-sm mb-3">
-                <div className="flex items-center gap-2 text-gray-300">
-                  <Clock size={14} className="text-blue-400" />
-                  {formatTime(sub.timeSpent)}
-                </div>
-                <div className="flex items-center gap-2 text-gray-300">
-                  <TrendingUp size={14} className="text-green-400" />
-                  {sub.attempts} attempt{sub.attempts !== 1 ? 's' : ''}
-                </div>
-              </div>
+          <>
+            <div className="space-y-2">
+              {currentSubmissions.map((sub) => (
+                <div
+                  key={sub._id}
+                  className="bg-gray-800/30 rounded-lg p-3 border border-gray-700/50 hover:border-purple-500/50 transition-all"
+                >
+                  <div className="flex justify-between items-start mb-2">
+                    <h5 className="text-white text-sm font-medium leading-tight">{sub.questionName}</h5>
+                    <span className="text-xs text-gray-400 whitespace-nowrap ml-2">{formatDate(sub.submittedAt)}</span>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-2 text-xs mb-2">
+                    <div className="flex items-center gap-1.5 text-gray-300">
+                      <Clock size={12} className="text-blue-400" />
+                      {formatTime(sub.timeSpent)}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-gray-300">
+                      <TrendingUp size={12} className="text-green-400" />
+                      {sub.attempts} attempt{sub.attempts !== 1 ? 's' : ''}
+                    </div>
+                  </div>
 
-              {sub.topics && sub.topics.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {sub.topics.map((topic, idx) => (
-                    <span
-                      key={idx}
-                      className="px-2 py-0.5 bg-purple-500/20 border border-purple-500/30 rounded text-xs text-purple-300"
+                  {sub.topics && sub.topics.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mb-2">
+                      {sub.topics.slice(0, 3).map((topic, idx) => (
+                        <span
+                          key={idx}
+                          className="px-1.5 py-0.5 bg-purple-500/20 border border-purple-500/30 rounded text-xs text-purple-300"
+                        >
+                          {topic}
+                        </span>
+                      ))}
+                      {sub.topics.length > 3 && (
+                        <span className="px-1.5 py-0.5 text-xs text-gray-400">
+                          +{sub.topics.length - 3}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {(sub.timeComplexity || sub.spaceComplexity) && (
+                    <div className="pt-2 border-t border-gray-700/50 flex gap-3 text-xs text-gray-400">
+                      {sub.timeComplexity && <span>Time: {sub.timeComplexity}</span>}
+                      {sub.spaceComplexity && <span>Space: {sub.spaceComplexity}</span>}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between pt-2 border-t border-gray-700/50">
+                <button
+                  onClick={goToPrevPage}
+                  disabled={currentPage === 1}
+                  className="flex items-center gap-1 px-3 py-1.5 bg-gray-800/50 border border-gray-700 rounded-lg text-sm text-white disabled:opacity-30 disabled:cursor-not-allowed hover:border-purple-500 transition-colors"
+                >
+                  <ChevronLeft size={14} />
+                  Prev
+                </button>
+
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                    <button
+                      key={page}
+                      onClick={() => setCurrentPage(page)}
+                      className={`w-7 h-7 rounded-lg text-xs font-medium transition-all ${
+                        currentPage === page
+                          ? 'bg-purple-500 text-white'
+                          : 'bg-gray-800/50 text-gray-400 hover:bg-gray-700/50'
+                      }`}
                     >
-                      {topic}
-                    </span>
+                      {page}
+                    </button>
                   ))}
                 </div>
-              )}
 
-              {(sub.timeComplexity || sub.spaceComplexity) && (
-                <div className="mt-2 pt-2 border-t border-gray-700/50 flex gap-4 text-xs text-gray-400">
-                  {sub.timeComplexity && <span>Time: {sub.timeComplexity}</span>}
-                  {sub.spaceComplexity && <span>Space: {sub.spaceComplexity}</span>}
-                </div>
-              )}
-            </div>
-          ))
+                <button
+                  onClick={goToNextPage}
+                  disabled={currentPage === totalPages}
+                  className="flex items-center gap-1 px-3 py-1.5 bg-gray-800/50 border border-gray-700 rounded-lg text-sm text-white disabled:opacity-30 disabled:cursor-not-allowed hover:border-purple-500 transition-colors"
+                >
+                  Next
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
