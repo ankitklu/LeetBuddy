@@ -4,6 +4,8 @@ const mongoose = require("mongoose")
 const cors = require("cors")
 const sessionRoutes = require("./routes/sessionRoutes")
 const userRoutes = require("./routes/userRoutes.js")
+const submissionRoutes = require("./routes/submissionRoutes");
+
 
 const app = express()
 app.use(cors())
@@ -11,7 +13,7 @@ app.use(express.json())
 
 const MONGO_URI = process.env.MONGO_URI
 if (!MONGO_URI) {
-  console.error("❌ MONGO_URI not found in environment variables")
+  console.error("MONGO_URI not found in environment variables")
   process.exit(1)
 }
 
@@ -19,11 +21,12 @@ mongoose.connect(MONGO_URI, {
   useNewUrlParser: true,
   useUnifiedTopology: true
 })
-.then(() => console.log("✅ MongoDB connected"))
-.catch((err) => console.error("❌ MongoDB connection error:", err))
+.then(() => console.log("......MongoDB connected........."))
+.catch((err) => console.error("MongoDB connection error:", err))
 
 app.use("/api/sessions", sessionRoutes)
 app.use("/api/users", userRoutes)  
+app.use("/api/submissions", submissionRoutes);
 
 const GEMINI_URL =
   process.env.GEMINI_URL ||
@@ -85,7 +88,53 @@ Given the problem description and the user's attempt, generate only the correcte
 }
 
   })
+// Gemini prompt for algorithm classification
+const ALGORITHM_CLASSIFICATION_PROMPT = `You are an algorithm classification expert. Analyze the provided code and determine which algorithm topics from the list below are used.
 
+AVAILABLE TOPICS:
+Array, String, Hash Table, Dynamic Programming, Math, Sorting, Greedy, Depth-First Search, Binary Search, Database, Matrix, Bit Manipulation, Tree, Breadth-First Search, Two Pointers, Prefix Sum, Heap (Priority Queue), Simulation, Binary Tree, Graph, Counting, Stack, Sliding Window, Design, Enumeration, Backtracking, Union Find, Number Theory, Linked List, Ordered Set, Monotonic Stack, Segment Tree, Trie, Combinatorics, Bitmask, Divide and Conquer, Queue, Recursion, Geometry, Binary Indexed Tree, Memoization, Hash Function, Binary Search Tree, Shortest Path, String Matching, Topological Sort, Rolling Hash, Game Theory, Interactive, Data Stream, Monotonic Queue, Brainteaser, Doubly-Linked List, Randomized, Merge Sort, Counting Sort, Iterator, Concurrency, Probability and Statistics, Quickselect, Suffix Array, Line Sweep, Minimum Spanning Tree, Bucket Sort, Shell, Reservoir Sampling, Strongly Connected Component, Eulerian Circuit, Radix Sort, Rejection Sampling, Biconnected Component
+
+RULES:
+1. Return ONLY the topic names as a comma-separated list
+2. Include ALL relevant topics (a solution can use multiple algorithms)
+3. Be precise - only include topics that are clearly used in the code
+4. Do NOT include explanations, just the topic names
+5. Example output: "Array, Two Pointers, Binary Search"
+
+CODE TO ANALYZE:
+`;
+
+app.post("/api/analyze-algorithm", async (req, res) => {
+  const { code } = req.body;
+
+  if (!code) {
+    return res.status(400).json({ error: "Code is required" });
+  }
+
+  try {
+    const response = await fetch(`${GEMINI_URL}?key=${API_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ 
+          role: "user", 
+          parts: [{ text: `${ALGORITHM_CLASSIFICATION_PROMPT}\n${code}` }] 
+        }]
+      })
+    });
+
+    const json = await response.json();
+    let topics = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    
+    // Clean and parse topics
+    topics = topics.trim().split(",").map(t => t.trim()).filter(t => t);
+    
+    res.json({ topics });
+  } catch (err) {
+    console.error("Algorithm analysis error:", err);
+    res.status(500).json({ error: "Failed to analyze algorithm" });
+  }
+});
 
 const PORT = process.env.PORT || 4000
 app.listen(PORT, () => {

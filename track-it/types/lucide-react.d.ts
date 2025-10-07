@@ -35,6 +35,9 @@ declare module "lucide-react" {
   export const MessageCircle: React.FC<IconProps>
   export const Brain: React.FC<IconProps>
   export const FileText: React.FC<IconProps>
+  export const Calendar: React.FC<IconProps>
+  export const TrendingUp: React.FC<IconProps>
+  export const Award: React.FC<IconProps>
 }
 
 

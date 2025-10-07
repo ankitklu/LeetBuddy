@@ -1,5 +1,5 @@
 chrome.runtime.onMessage.addListener((msg, sender) => {
-  console.log("Background got:", msg)
+  // console.log("Background got:", msg)
 
   if (
     msg.type === "QUESTION_INFO" ||
@@ -10,7 +10,7 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   }
 
   if (msg.type === "APPLY_CODE") {
-    console.log("📤 Forwarding APPLY_CODE to active tab")
+    // console.log("📤 Forwarding APPLY_CODE to active tab")
 
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (tabs[0]?.id) {
@@ -24,5 +24,11 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
     if(msg.type === "BUTTON_CLICKED") {
       chrome.runtime.sendMessage(msg)
     }
+  }
+  if (msg.type === "VERDICT") {
+    chrome.runtime.sendMessage({
+      ...msg,
+      code: msg.code // Ensure code is passed through
+    });
   }
 })

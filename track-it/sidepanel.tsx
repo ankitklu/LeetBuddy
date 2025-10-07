@@ -8,6 +8,7 @@ import AITab from "./components/AITab"
 import PracticeSessions from "./components/Sessions/PracticeSessions"
 import Stopwatch from "~components/Stopwatch"
 import CelebrationOverlay from "~components/CelebrationOverlay"
+import StatsTab from "~components/StatsTab"
 
 type LeetCodeUser = { username: string; avatar: string; ranking: number }
 console.log("Sidepanel script loaded")
@@ -60,8 +61,8 @@ function IndexSidePanel() {
   
   useEffect(() => {
     const listener = (msg: any) => {
-      console.log("Sidepanel got:", msg)
-      console.log("msg type from background is: ", msg.type)
+      // console.log("Sidepanel got:", msg)
+      // console.log("msg type from background is: ", msg.type)
 
       if (msg.type === "QUESTION_INFO") {
         if (msg.title !== prev) {
@@ -83,8 +84,19 @@ function IndexSidePanel() {
           setIsAccepted(accepted)
           setShowCelebration(true)
 
+          handleStoreSubmission({
+              questionName: title,
+              attempts: msg.attempts || attempts,
+              timeSpent: 0,
+              code: msg.code || ""
+            });
+
           if (accepted) {
             setTimerStopped(true)
+            // console.log("Final time (s):", elapsed)
+            // console.log("Solution accepted")
+
+            
           }
         }
         setVerdict(msg.verdict)
@@ -119,6 +131,54 @@ function IndexSidePanel() {
     chrome.runtime.onMessage.addListener(listener)
     return () => chrome.runtime.onMessage.removeListener(listener)
   }, [prev])
+
+const handleStoreSubmission = async (data: {
+  questionName: string;
+  attempts: number;
+  timeSpent: number;
+  code: string;
+}) => {
+  try {
+    console.log("Starting submission storage...", data);
+    
+    // First, analyze the algorithm
+    const analysisRes = await fetch("http://localhost:4000/api/analyze-algorithm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: data.code })
+    });
+    
+    if (!analysisRes.ok) {
+      throw new Error("Algorithm analysis failed");
+    }
+    
+    const { topics } = await analysisRes.json();
+    console.log("Analyzed topics:", topics);
+
+    // Then store the submission
+    const submissionRes = await fetch("http://localhost:4000/api/submissions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: leetcodeUser?.username,
+        questionName: data.questionName,
+        attempts: data.attempts,
+        timeSpent: data.timeSpent,
+        topics,
+        code: data.code
+      })
+    });
+
+    if (!submissionRes.ok) {
+      throw new Error("Submission storage failed");
+    }
+
+    const submission = await submissionRes.json();
+    console.log("Submission stored successfully:", submission);
+  } catch (err) {
+    console.error("Failed to store submission:", err);
+  }
+};
 
   const formatElapsed = (secs: number) => {
     const h = Math.floor(secs / 3600)
@@ -385,13 +445,7 @@ function IndexSidePanel() {
 
               {activeTab === "stats" && (
                 <div className="animate-fade-in">
-                  <div className="flex items-center gap-3 mb-6">
-                    <div className="p-2 bg-gradient-to-br from-yellow-400/20 to-orange-500/20 rounded-lg">
-                      <BarChart2 className="text-yellow-400" size={20} />
-                    </div>
-                    <h3 className="text-lg font-semibold text-white">Statistics</h3>
-                  </div>
-                  <p className="text-gray-300 text-sm mb-4">📊 Your coding statistics and progress</p>
+                  <StatsTab username={leetcodeUser.username} />
                 </div>
               )}
 
