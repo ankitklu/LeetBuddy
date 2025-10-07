@@ -23,6 +23,7 @@ export default function StatsTab({ username }: StatsTabProps) {
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedTopic, setSelectedTopic] = useState<string>("");
   
   const ITEMS_PER_PAGE = 3;
 
@@ -39,6 +40,7 @@ export default function StatsTab({ username }: StatsTabProps) {
 
   useEffect(() => {
     setCurrentPage(1);
+    setSelectedTopic("");
   }, [selectedMonth]);
 
   const fetchAvailableMonths = async () => {
@@ -114,10 +116,17 @@ export default function StatsTab({ username }: StatsTabProps) {
   const totalPages = Math.ceil(submissions.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
-  const currentSubmissions = submissions.slice(startIndex, endIndex);
+  
+  // Filter submissions by selected topic
+  const filteredSubmissions = selectedTopic
+    ? submissions.filter(sub => sub.topics?.includes(selectedTopic))
+    : submissions;
+  
+  const currentSubmissions = filteredSubmissions.slice(startIndex, endIndex);
+  const filteredTotalPages = Math.ceil(filteredSubmissions.length / ITEMS_PER_PAGE);
 
   const goToNextPage = () => {
-    if (currentPage < totalPages) {
+    if (currentPage < filteredTotalPages) {
       setCurrentPage(currentPage + 1);
     }
   };
@@ -126,6 +135,15 @@ export default function StatsTab({ username }: StatsTabProps) {
     if (currentPage > 1) {
       setCurrentPage(currentPage - 1);
     }
+  };
+
+  const handleTopicClick = (topic: string) => {
+    if (selectedTopic === topic) {
+      setSelectedTopic("");
+    } else {
+      setSelectedTopic(topic);
+    }
+    setCurrentPage(1);
   };
 
   return (
@@ -204,18 +222,28 @@ export default function StatsTab({ username }: StatsTabProps) {
           <h4 className="text-white text-sm font-semibold mb-2 flex items-center gap-1.5">
             <Code size={14} className="text-yellow-400" />
             Top Topics
+            {selectedTopic && (
+              <span className="text-xs text-gray-400 font-normal ml-auto">
+                (Click again to clear filter)
+              </span>
+            )}
           </h4>
           <div className="flex flex-wrap gap-1.5">
             {Object.entries(stats.topicCounts)
               .sort((a: any, b: any) => b[1] - a[1])
               .slice(0, 6)
               .map(([topic, count]: [string, any]) => (
-                <span
+                <button
                   key={topic}
-                  className="px-2 py-0.5 bg-gradient-to-r from-purple-500/20 to-blue-500/20 border border-purple-500/30 rounded-full text-xs text-purple-300"
+                  onClick={() => handleTopicClick(topic)}
+                  className={`px-2 py-0.5 rounded-full text-xs transition-all cursor-pointer hover:scale-105 ${
+                    selectedTopic === topic
+                      ? 'bg-gradient-to-r from-purple-500 to-blue-500 text-white border border-purple-400'
+                      : 'bg-gradient-to-r from-purple-500/20 to-blue-500/20 border border-purple-500/30 text-purple-300 hover:border-purple-400/50'
+                  }`}
                 >
                   {topic} ({count})
-                </span>
+                </button>
               ))}
           </div>
         </div>
