@@ -40,6 +40,9 @@ declare module "lucide-react" {
   export const Award: React.FC<IconProps>
   export const Mail: React.FC<IconProps>
   export const MapPin: React.FC<IconProps>
+  export const Loader2: React.FC<IconProps>
+  export const MessageSquare: React.FC<IconProps>
+  export const Send: React.FC<IconProps>
 }
 
 
