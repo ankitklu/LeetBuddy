@@ -118,9 +118,69 @@ const getAvailableMonths = async (req, res) => {
   }
 };
 
+const getHeatmapData = async (req, res) => {
+  try {
+    const { username } = req.params;
+    const { month, year } = req.query;
+
+    if (!username) {
+      return res.status(400).json({ error: "Username is required" });
+    }
+
+    let rangeStart;
+    let rangeEnd;
+
+    if (month) {
+      const [yearStr, monthStr] = month.split("-");
+      const parsedYear = parseInt(yearStr, 10);
+      const parsedMonth = parseInt(monthStr, 10);
+
+      if (isNaN(parsedYear) || isNaN(parsedMonth)) {
+        return res.status(400).json({ error: "Invalid month format. Use YYYY-MM." });
+      }
+
+      rangeStart = new Date(parsedYear, parsedMonth - 1, 1);
+      rangeEnd = new Date(parsedYear, parsedMonth, 1);
+    } else {
+      const targetYear = parseInt(year, 10) || new Date().getFullYear();
+      rangeStart = new Date(targetYear, 0, 1);
+      rangeEnd = new Date(targetYear + 1, 0, 1);
+    }
+
+    const buckets = await Submission.aggregate([
+      {
+        $match: {
+          username,
+          submittedAt: { $gte: rangeStart, $lt: rangeEnd }
+        }
+      },
+      {
+        $group: {
+          _id: {
+            $dateToString: { format: "%Y-%m-%d", date: "$submittedAt" }
+          },
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { _id: 1 } }
+    ]);
+
+    res.json(
+      buckets.map((bucket) => ({
+        date: bucket._id,
+        count: bucket.count
+      }))
+    );
+  } catch (error) {
+    console.error("Error fetching heatmap data:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
 module.exports = {
   createSubmission,
   getUserSubmissions,
   getSubmissionStats,
-  getAvailableMonths
+  getAvailableMonths,
+  getHeatmapData
 };

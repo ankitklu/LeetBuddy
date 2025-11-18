@@ -38,6 +38,8 @@ declare module "lucide-react" {
   export const Calendar: React.FC<IconProps>
   export const TrendingUp: React.FC<IconProps>
   export const Award: React.FC<IconProps>
+  export const Mail: React.FC<IconProps>
+  export const MapPin: React.FC<IconProps>
 }
 
 

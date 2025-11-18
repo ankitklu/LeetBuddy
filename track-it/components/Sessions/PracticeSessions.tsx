@@ -101,6 +101,9 @@ const PracticeSession: React.FC = () => {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showQuestionsList, setShowQuestionsList] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ username: string } | null>(null);
+  const [sessionsLoading, setSessionsLoading] = useState(true);
+  const [sessionPage, setSessionPage] = useState(1);
+  const [sessionTotalPages, setSessionTotalPages] = useState(1);
   
   // Create session form state
   const [sessionName, setSessionName] = useState('');
@@ -178,7 +181,9 @@ const PracticeSession: React.FC = () => {
       const user = await getCurrentUser();
       setCurrentUser(user);
       if (user) {
-        fetchSessions(user.username);
+        fetchSessions(user.username, 1);
+      } else {
+        setSessionsLoading(false);
       }
     };
     loadUserAndSessions();
@@ -233,16 +238,32 @@ const PracticeSession: React.FC = () => {
   }, [verdict, buttonClicked])
 
 
-  const fetchSessions = async (username: string) => {
+  const fetchSessions = async (username: string, page = 1) => {
+    setSessionsLoading(true);
     try {
-      const response = await fetch(`http://localhost:4000/api/sessions/user/${username}`);
+      const response = await fetch(`http://localhost:4000/api/sessions/user/${username}?page=${page}&limit=5`);
       if (response.ok) {
         const data = await response.json();
-        setSessions(data);
+        if (Array.isArray(data)) {
+          setSessions(data);
+          setSessionPage(1);
+          setSessionTotalPages(1);
+        } else {
+          setSessions(data.sessions || []);
+          setSessionPage(data.pagination?.page || 1);
+          setSessionTotalPages(data.pagination?.totalPages || 1);
+        }
       }
     } catch (error) {
       console.error('Error fetching sessions:', error);
+    } finally {
+      setSessionsLoading(false);
     }
+  };
+
+  const goToPage = (page: number) => {
+    if (!currentUser || page < 1 || page > sessionTotalPages) return;
+    fetchSessions(currentUser.username, page);
   };
 
   const handleCreateSession = async () => {
@@ -268,7 +289,7 @@ const PracticeSession: React.FC = () => {
         setShowCreateForm(false);
         setSessionName('');
         setQuestions([{ _id: '', name: '', leetcodeUrl: '', difficulty: 'Medium' }]);
-        fetchSessions(currentUser.username);
+        fetchSessions(currentUser.username, 1);
       } else {
         console.error('Failed to create session');
       }
@@ -308,7 +329,7 @@ const PracticeSession: React.FC = () => {
     if (!activeSession) return;
     
     try {
-      await fetch(`http://localhost:4000/api/sessions/${activeSession.session._id}/finish`, {
+      const response = await fetch(`http://localhost:4000/api/sessions/${activeSession.session._id}/finish`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -316,12 +337,18 @@ const PracticeSession: React.FC = () => {
         })
       });
       
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Failed to finish session' }));
+        throw new Error(errorData.error || `HTTP ${response.status}`);
+      }
+      
       setActiveSession(null);
       if (currentUser) {
-        fetchSessions(currentUser.username);
+        fetchSessions(currentUser.username, sessionPage);
       }
     } catch (error) {
       console.error('Error finishing session:', error);
+      alert(`Failed to finish session: ${error.message || 'Unknown error'}`);
     }
   };
 
@@ -949,8 +976,14 @@ const PracticeSession: React.FC = () => {
             )}
 
             {/* Enhanced Sessions List - Clean Layout */}
-            <div className="space-y-2">
-              {sessions.length === 0 ? (
+            <div className="space-y-2 min-h-[200px]">
+              {sessionsLoading ? (
+                <div className="flex flex-col gap-2">
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div key={idx} className="h-20 bg-gray-700/30 rounded-lg border border-gray-700/50 animate-pulse"></div>
+                  ))}
+                </div>
+              ) : sessions.length === 0 ? (
                 <div className="text-center py-6 animate-fade-in">
                   <div className="w-12 h-12 mx-auto mb-2 bg-gradient-to-br from-gray-600/20 to-gray-700/20 rounded-full flex items-center justify-center">
                     <BookOpen className="text-gray-400" size={20} />
@@ -1024,6 +1057,31 @@ const PracticeSession: React.FC = () => {
                 ))
               )}
             </div>
+
+            {/* Pagination */}
+            {sessionTotalPages > 1 && (
+              <div className="flex items-center justify-between pt-3 border-t border-gray-700/50 mt-3">
+                <button
+                  onClick={() => goToPage(sessionPage - 1)}
+                  disabled={sessionPage === 1 || sessionsLoading}
+                  className="flex items-center gap-1 px-3 py-1.5 bg-gray-800/50 border border-gray-700 rounded-lg text-sm text-white disabled:opacity-30 disabled:cursor-not-allowed hover:border-yellow-400 transition"
+                >
+                  <ChevronLeft size={14} />
+                  Prev
+                </button>
+                <span className="text-xs text-gray-400">
+                  Page {sessionPage} of {sessionTotalPages}
+                </span>
+                <button
+                  onClick={() => goToPage(sessionPage + 1)}
+                  disabled={sessionPage === sessionTotalPages || sessionsLoading}
+                  className="flex items-center gap-1 px-3 py-1.5 bg-gray-800/50 border border-gray-700 rounded-lg text-sm text-white disabled:opacity-30 disabled:cursor-not-allowed hover:border-yellow-400 transition"
+                >
+                  Next
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

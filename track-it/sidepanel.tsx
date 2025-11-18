@@ -6,6 +6,7 @@ import SessionTab from "~components/SessionTab"
 import LeetCodeLogin from "./components/LeetCodeLogin"
 import AITab from "./components/AITab"
 import PracticeSessions from "./components/Sessions/PracticeSessions"
+import OnboardingOverlay from "./components/OnboardingOverlay"
 import Stopwatch from "~components/Stopwatch"
 import CelebrationOverlay from "~components/CelebrationOverlay"
 import StatsTab from "~components/StatsTab"
@@ -26,11 +27,13 @@ function IndexSidePanel() {
   const [prev, setPrev] = useState("")
   const [timerStart, setTimerStart] = useState<Date | null>(null)
   const [elapsed, setElapsed] = useState<number>(0)
-  const [timerStopped, setTimerStopped] = useState(false) 
+  const [timerStopped, setTimerStopped] = useState(false)
   const [isAccepted, setIsAccepted] = useState(false)
   const [frozenElapsed, setFrozenElapsed] = useState<number>(0)
 
   const [showCelebration, setShowCelebration] = useState(false)
+  const [showOnboarding, setShowOnboarding] = useState(false)
+  const [onboardingDetails, setOnboardingDetails] = useState<any>(null)
 
   useEffect(() => {
     let interval: number | null = null
@@ -58,6 +61,12 @@ function IndexSidePanel() {
     }
     initializeUser()
   }, [])
+
+  useEffect(() => {
+    if (leetcodeUser?.username && !onboardingDetails) {
+      fetchOnboardingDetails(leetcodeUser.username)
+    }
+  }, [leetcodeUser?.username, onboardingDetails])
   
   useEffect(() => {
     const listener = (msg: any) => {
@@ -155,6 +164,27 @@ const handleStoreSubmission = async (data: {
     const { topics } = await analysisRes.json();
     console.log("Analyzed topics:", topics);
 
+    let timeComplexity = "Unknown";
+    let spaceComplexity = "Unknown";
+
+    try {
+      const complexityRes = await fetch("http://localhost:4000/api/analyze-complexity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: data.code })
+      });
+
+      if (complexityRes.ok) {
+        const complexity = await complexityRes.json();
+        timeComplexity = complexity.timeComplexity || timeComplexity;
+        spaceComplexity = complexity.spaceComplexity || spaceComplexity;
+      } else {
+        console.warn("Complexity analysis failed with status:", complexityRes.status);
+      }
+    } catch (complexityErr) {
+      console.error("Complexity analysis error:", complexityErr);
+    }
+
     // Then store the submission
     const submissionRes = await fetch("http://localhost:4000/api/submissions", {
       method: "POST",
@@ -165,7 +195,9 @@ const handleStoreSubmission = async (data: {
         attempts: data.attempts,
         timeSpent: data.timeSpent,
         topics,
-        code: data.code
+        code: data.code,
+        timeComplexity,
+        spaceComplexity
       })
     });
 
@@ -207,6 +239,39 @@ const handleStoreSubmission = async (data: {
       }
     } catch (e) {
       // noop
+    }
+  }
+
+  const fetchOnboardingDetails = async (username: string) => {
+    try {
+      const response = await fetch(`http://localhost:4000/api/users/${username}/onboarding`)
+      if (!response.ok) return
+      const data = await response.json()
+      setOnboardingDetails(data)
+      setShowOnboarding(!data.completed || !data.email)
+    } catch (error) {
+      console.error("Failed to load onboarding details:", error)
+    }
+  }
+
+  const syncUserProfile = async (user: LeetCodeUser) => {
+    try {
+      const response = await fetch("http://localhost:4000/api/users/create-or-get", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(user)
+      })
+      const json = await response.json()
+      return json?.user
+    } catch (error) {
+      console.error("Failed to sync user profile:", error)
+      return null
+    }
+  }
+
+  const handleOnboardingSaved = async () => {
+    if (leetcodeUser?.username) {
+      await fetchOnboardingDetails(leetcodeUser.username)
     }
   }
 
@@ -261,11 +326,8 @@ const handleStoreSubmission = async (data: {
         setLeetCodeUser(formatted)
         saveUserToStorage(formatted)
 
-        await fetch("http://localhost:4000/api/users/create-or-get", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formatted)
-        })
+        await syncUserProfile(formatted)
+        await fetchOnboardingDetails(formatted.username)
 
         return formatted
       }
@@ -287,6 +349,14 @@ const handleStoreSubmission = async (data: {
   if (leetcodeUser) {
     return (
       <>
+      {showOnboarding && (
+        <OnboardingOverlay
+          username={leetcodeUser.username}
+          initialValues={onboardingDetails || undefined}
+          onClose={() => setShowOnboarding(false)}
+          onSaved={handleOnboardingSaved}
+        />
+      )}
       {showCelebration && (
         <CelebrationOverlay
           questionName={title}

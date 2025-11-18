@@ -1,5 +1,6 @@
 const Session = require("../models/Session");
 const User = require("../models/User");
+const { sendSessionSummaryEmail } = require("../services/emailService");
 
 
 const setQuestionVerdict = async (req, res) => {
@@ -61,7 +62,9 @@ const createSession = async (req, res) => {
 
     const session = new Session({
       name,
+      sessionName: name,
       username,
+      email: user.email,
       questions: questions.map(q => ({
         name: q.name,
         leetcodeUrl: q.leetcodeUrl,
@@ -84,15 +87,37 @@ const createSession = async (req, res) => {
 const getUserSessions = async (req, res) => {
   try {
     const { username } = req.params;
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(parseInt(req.query.limit, 10) || 5, 25);
     
     if (!username) {
       return res.status(400).json({ error: "Username is required" });
     }
 
-    const sessions = await Session.find({ username })
-      .sort({ createdAt: -1 })
-      .lean();
+    const [sessions, total] = await Promise.all([
+      Session.find({ username })
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Session.countDocuments({ username })
+    ]);
+
+    const payload = {
+      sessions,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+        hasMore: page * limit < total
+      }
+    };
     
+    if (req.query.page || req.query.limit) {
+      return res.json(payload);
+    }
+
     res.json(sessions);
   } catch (error) {
     console.error("Error fetching sessions:", error);
@@ -216,6 +241,19 @@ const finishSession = async (req, res) => {
     session.completedQuestions = session.questions.filter(q => q.completed).length;
     
     await session.save();
+
+    // Send email notification (non-blocking - don't fail the request if email fails)
+    setImmediate(async () => {
+      try {
+        const user = await User.findOne({ username: session.username });
+        if (user) {
+          await sendSessionSummaryEmail(user, session.toObject());
+        }
+      } catch (notifyError) {
+        console.error("Error sending session summary email:", notifyError);
+      }
+    });
+
     res.json(session);
   } catch (error) {
     console.error("Error finishing session:", error);

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { BarChart2, Calendar, Clock, Code, TrendingUp, Award, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface Submission {
@@ -24,6 +24,11 @@ export default function StatsTab({ username }: StatsTabProps) {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedTopic, setSelectedTopic] = useState<string>("");
+  const now = new Date();
+  const defaultHeatmapMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const [heatmapMonth] = useState(defaultHeatmapMonth);
+  const [heatmapData, setHeatmapData] = useState<{ date: string; count: number }[]>([]);
+  const [heatmapLoading, setHeatmapLoading] = useState(false);
   
   const ITEMS_PER_PAGE = 3;
 
@@ -37,6 +42,10 @@ export default function StatsTab({ username }: StatsTabProps) {
       fetchStats();
     }
   }, [selectedMonth, username]);
+
+  useEffect(() => {
+    fetchHeatmap();
+  }, [heatmapMonth, username]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -84,6 +93,21 @@ export default function StatsTab({ username }: StatsTabProps) {
       setStats(data);
     } catch (err) {
       console.error("Failed to fetch stats:", err);
+    }
+  };
+
+  const fetchHeatmap = async () => {
+    setHeatmapLoading(true);
+    try {
+      const res = await fetch(`http://localhost:4000/api/submissions/user/${username}/heatmap?month=${heatmapMonth}`);
+      if (res.ok) {
+        const data = await res.json();
+        setHeatmapData(data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch heatmap:", err);
+    } finally {
+      setHeatmapLoading(false);
     }
   };
 
@@ -146,6 +170,54 @@ export default function StatsTab({ username }: StatsTabProps) {
     setCurrentPage(1);
   };
 
+  const heatmapMatrix = useMemo(() => {
+    const map = new Map<string, number>();
+    heatmapData.forEach((item) => map.set(item.date, item.count));
+
+    const [yearStr, monthStr] = heatmapMonth.split("-");
+    const year = parseInt(yearStr, 10);
+    const monthIndex = parseInt(monthStr, 10) - 1;
+    const firstDay = new Date(year, monthIndex, 1);
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+
+    const cells: ({ date: string; count: number } | null)[] = [];
+
+    for (let i = 0; i < firstDay.getDay(); i++) {
+      cells.push(null);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const current = new Date(year, monthIndex, day);
+      const iso = current.toISOString().slice(0, 10);
+      cells.push({ date: iso, count: map.get(iso) || 0 });
+    }
+
+    while (cells.length % 7 !== 0) {
+      cells.push(null);
+    }
+
+    const weeks = [];
+    for (let i = 0; i < cells.length; i += 7) {
+      weeks.push(cells.slice(i, i + 7));
+    }
+    return weeks;
+  }, [heatmapData, heatmapMonth]);
+
+  const heatmapLabel = useMemo(() => {
+    const [yearStr, monthStr] = heatmapMonth.split("-");
+    return new Date(parseInt(yearStr, 10), parseInt(monthStr, 10) - 1).toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric"
+    });
+  }, [heatmapMonth]);
+
+  const getHeatmapColor = (count: number) => {
+    if (count === 0) return "bg-gray-800/70 border border-gray-700/60";
+    if (count < 2) return "bg-emerald-900/70 border border-emerald-800/60";
+    if (count < 4) return "bg-emerald-700/80 border border-emerald-600/60";
+    return "bg-emerald-500/80 border border-emerald-400/60";
+  };
+
   return (
     <div className="space-y-4 animate-fade-in max-w-md">
       {/* Header */}
@@ -154,6 +226,45 @@ export default function StatsTab({ username }: StatsTabProps) {
           <BarChart2 className="text-yellow-400" size={18} />
         </div>
         <h3 className="text-base font-semibold text-white">Statistics</h3>
+      </div>
+
+      {/* Heatmap */}
+      <div className="bg-gray-800/30 rounded-lg p-3 border border-gray-700/50 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm text-white font-semibold">
+            <Clock size={14} className="text-emerald-400" />
+            {heatmapLabel} Streak Map
+          </div>
+          <span className="text-xs text-gray-400">Current month activity</span>
+        </div>
+        {heatmapLoading ? (
+          <div className="w-full py-8 flex items-center justify-center">
+            <div className="w-6 h-6 border-2 border-emerald-500/40 border-t-emerald-400 rounded-full animate-spin"></div>
+          </div>
+        ) : (
+          <>
+            <div className="flex gap-1 overflow-x-auto pb-1 custom-scrollbar">
+              {heatmapMatrix.map((week, weekIndex) => (
+                <div key={weekIndex} className="flex flex-col gap-1">
+                  {week.map((day, dayIndex) => (
+                    <div
+                      key={`${weekIndex}-${dayIndex}`}
+                      title={day ? `${day.date}: ${day.count} solved` : ""}
+                      className={`w-3 h-3 rounded-sm ${day ? getHeatmapColor(day.count) : "bg-transparent"}`}
+                    ></div>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 text-[10px] text-gray-500">
+              <span>Less</span>
+              {[0, 1, 3, 5].map((value) => (
+                <div key={value} className={`w-4 h-3 rounded-sm ${getHeatmapColor(value)}`}></div>
+              ))}
+              <span>More</span>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Month Selector */}

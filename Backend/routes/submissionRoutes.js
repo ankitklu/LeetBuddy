@@ -4,12 +4,14 @@ const {
   createSubmission,
   getUserSubmissions,
   getSubmissionStats,
-  getAvailableMonths
+  getAvailableMonths,
+  getHeatmapData
 } = require("../controllers/submissionController");
 
 router.post("/", createSubmission);
 router.get("/user/:username", getUserSubmissions);
 router.get("/user/:username/stats", getSubmissionStats);
 router.get("/user/:username/months", getAvailableMonths);
+router.get("/user/:username/heatmap", getHeatmapData);
 
 module.exports = router;

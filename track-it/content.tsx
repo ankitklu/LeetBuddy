@@ -193,5 +193,5 @@ window.addEventListener("leetcode-verdict", (event: any) => {
   });
 
   console.log("📤 Sent VERDICT with code:", code.slice(0, 100) + "...");
-});
+}); 
 
