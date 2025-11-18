@@ -182,13 +182,21 @@ const completeQuestion = async (req, res) => {
     // Only mark as completed if it wasn't already completed
     if (!question.completed) {
       question.completed = true;
-      question.timeSpent = timeSpent || 0;
+      question.timeSpent = timeSpent || 5;
       question.attempts = attempts || question.attempts;
       
       // Update session completed questions count
       session.completedQuestions = session.questions.filter(q => q.completed).length;
       
       await session.save();
+      console.log(`Question "${question.name}" completed: timeSpent=${timeSpent}ms, attempts=${question.attempts}`);
+    } else {
+      // Update timeSpent even if already completed (in case it wasn't set before)
+      if (timeSpent && timeSpent > 0 && (!question.timeSpent || question.timeSpent === 0)) {
+        question.timeSpent = timeSpent;
+        await session.save();
+        console.log(`Updated timeSpent for already completed question "${question.name}": ${timeSpent}ms`);
+      }
     }
     
     res.json(session);

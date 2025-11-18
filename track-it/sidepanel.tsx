@@ -93,10 +93,13 @@ function IndexSidePanel() {
           setIsAccepted(accepted)
           setShowCelebration(true)
 
+          // Calculate time spent from elapsed time (convert seconds to seconds for submission)
+          const submissionTimeSpent = elapsed || frozenElapsed || 0;
+          
           handleStoreSubmission({
               questionName: title,
               attempts: msg.attempts || attempts,
-              timeSpent: 0,
+              timeSpent: submissionTimeSpent,
               code: msg.code || ""
             });
 

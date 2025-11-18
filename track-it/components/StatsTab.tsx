@@ -230,12 +230,11 @@ export default function StatsTab({ username }: StatsTabProps) {
 
       {/* Heatmap */}
       <div className="bg-gray-800/30 rounded-lg p-3 border border-gray-700/50 space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-center">
           <div className="flex items-center gap-2 text-sm text-white font-semibold">
             <Clock size={14} className="text-emerald-400" />
-            {heatmapLabel} Streak Map
+            <span>{heatmapLabel} Streak Map</span>
           </div>
-          <span className="text-xs text-gray-400">Current month activity</span>
         </div>
         {heatmapLoading ? (
           <div className="w-full py-8 flex items-center justify-center">
@@ -243,20 +242,22 @@ export default function StatsTab({ username }: StatsTabProps) {
           </div>
         ) : (
           <>
-            <div className="flex gap-1 overflow-x-auto pb-1 custom-scrollbar">
-              {heatmapMatrix.map((week, weekIndex) => (
-                <div key={weekIndex} className="flex flex-col gap-1">
-                  {week.map((day, dayIndex) => (
-                    <div
-                      key={`${weekIndex}-${dayIndex}`}
-                      title={day ? `${day.date}: ${day.count} solved` : ""}
-                      className={`w-3 h-3 rounded-sm ${day ? getHeatmapColor(day.count) : "bg-transparent"}`}
-                    ></div>
-                  ))}
-                </div>
-              ))}
+            <div className="flex justify-center w-full">
+              <div className="flex gap-1">
+                {heatmapMatrix.map((week, weekIndex) => (
+                  <div key={weekIndex} className="flex flex-col gap-1">
+                    {week.map((day, dayIndex) => (
+                      <div
+                        key={`${weekIndex}-${dayIndex}`}
+                        title={day ? `${day.date}: ${day.count} solved` : ""}
+                        className={`w-3 h-3 rounded-sm ${day ? getHeatmapColor(day.count) : "bg-transparent"}`}
+                      ></div>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="flex items-center gap-2 text-[10px] text-gray-500">
+            <div className="flex items-center justify-center gap-2 text-[10px] text-gray-500">
               <span>Less</span>
               {[0, 1, 3, 5].map((value) => (
                 <div key={value} className={`w-4 h-3 rounded-sm ${getHeatmapColor(value)}`}></div>
@@ -399,11 +400,11 @@ export default function StatsTab({ username }: StatsTabProps) {
                   <div className="grid grid-cols-2 gap-2 text-xs mb-2">
                     <div className="flex items-center gap-1.5 text-gray-300">
                       <Clock size={12} className="text-blue-400" />
-                      {formatTime(sub.timeSpent)}
+                      <span>Time: {formatTime(sub.timeSpent)}</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-gray-300">
                       <TrendingUp size={12} className="text-green-400" />
-                      {sub.attempts} attempt{sub.attempts !== 1 ? 's' : ''}
+                      <span>{sub.attempts} attempt{sub.attempts !== 1 ? 's' : ''}</span>
                     </div>
                   </div>
 

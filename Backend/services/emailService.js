@@ -137,23 +137,82 @@ function buildMonthlyChart(summary) {
   });
 }
 
+function formatTime(ms) {
+  if (!ms) return "N/A";
+  const minutes = Math.floor(ms / 60000);
+  const seconds = Math.floor((ms % 60000) / 1000);
+  if (minutes > 0) return `${minutes}m ${seconds}s`;
+  return `${seconds}s`;
+}
+
+function formatTimeFromSeconds(seconds) {
+  if (!seconds) return "N/A";
+  const minutes = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  if (minutes > 0) return `${minutes}m ${secs}s`;
+  return `${secs}s`;
+}
+
 function buildSessionSummaryHtml(user, session, chartUrl) {
   const durationMinutes = Math.round((session.totalTimeSpent || 0) / 60000);
+  const durationHours = Math.floor(durationMinutes / 60);
+  const remainingMinutes = durationMinutes % 60;
+  const totalTimeDisplay = durationHours > 0 
+    ? `${durationHours}h ${remainingMinutes}m` 
+    : `${durationMinutes}m`;
 
   const questionRows = session.questions
-    .map(
-      (q) => `
+    .map((q) => {
+      // Handle both Mongoose document and plain object
+      const question = q.toObject ? q.toObject() : q;
+      const submission = question.submission || {};
+      const topics = submission.topics || question.topics || [];
+      const timeComplexity = submission.timeComplexity || question.timeComplexity || "N/A";
+      const spaceComplexity = submission.spaceComplexity || question.spaceComplexity || "N/A";
+      const attempts = question.attempts || submission.attempts || 0;
+      // question.timeSpent is in milliseconds, submission.timeSpent is in seconds
+      // We've already normalized question.timeSpent in sendSessionSummaryEmail
+      const timeSpent = question.timeSpent && question.timeSpent > 0 
+        ? formatTime(question.timeSpent) 
+        : (submission && submission.timeSpent && submission.timeSpent > 0 
+          ? formatTimeFromSeconds(submission.timeSpent) 
+          : "N/A");
+      
+      return `
         <tr>
-          <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${q.name}</td>
-          <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${
-            q.difficulty
-          }</td>
-          <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:center;">
-            ${q.completed ? "✅" : "⏳"}
+          <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;font-weight:500;">${question.name}</td>
+          <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;">
+            <span style="padding:4px 8px;border-radius:4px;font-size:11px;font-weight:600;background:${
+              question.difficulty === 'Easy' ? '#dcfce7' : question.difficulty === 'Medium' ? '#fef3c7' : '#fee2e2'
+            };color:${
+              question.difficulty === 'Easy' ? '#166534' : question.difficulty === 'Medium' ? '#92400e' : '#991b1b'
+            };">${question.difficulty}</span>
+          </td>
+          <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;text-align:center;">
+            ${question.completed ? "✅ Completed" : "⏳ Pending"}
+          </td>
+          <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#6b7280;">
+            ${timeSpent}
+          </td>
+          <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;text-align:center;font-size:12px;color:#6b7280;">
+            ${attempts}
+          </td>
+          <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;font-size:11px;color:#6b7280;">
+            ${timeComplexity}
+          </td>
+          <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;font-size:11px;color:#6b7280;">
+            ${spaceComplexity}
+          </td>
+          <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;font-size:11px;">
+            ${topics.length > 0 
+              ? topics.slice(0, 3).map(t => `<span style="display:inline-block;margin:2px;padding:2px 6px;background:#ede9fe;color:#6d28d9;border-radius:4px;">${t}</span>`).join('')
+              : '<span style="color:#9ca3af;">N/A</span>'
+            }
+            ${topics.length > 3 ? `<span style="color:#6b7280;font-size:10px;">+${topics.length - 3}</span>` : ''}
           </td>
         </tr>
-      `
-    )
+      `;
+    })
     .join("");
 
   return `
@@ -181,26 +240,33 @@ function buildSessionSummaryHtml(user, session, chartUrl) {
               </p>
             </div>
             <div style="flex:1;min-width:180px;padding:16px;background:#f9fafb;border-radius:12px;border:1px solid #e5e7eb;">
-              <p style="margin:0;font-size:12px;color:#6b7280;">Total Focus Time</p>
+              <p style="margin:0;font-size:12px;color:#6b7280;">Total Session Time</p>
               <p style="margin:4px 0 0;font-size:24px;font-weight:700;">
-                ${durationMinutes} min
+                ${totalTimeDisplay}
               </p>
             </div>
           </div>
 
-          <h3 style="margin:24px 0 8px;font-size:18px;">Problem Breakdown</h3>
-          <table style="width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
-            <thead>
-              <tr style="background:#f3f4f6;">
-                <th style="text-align:left;padding:10px 12px;font-size:12px;color:#6b7280;">Question</th>
-                <th style="text-align:left;padding:10px 12px;font-size:12px;color:#6b7280;">Difficulty</th>
-                <th style="text-align:center;padding:10px 12px;font-size:12px;color:#6b7280;">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${questionRows}
-            </tbody>
-          </table>
+          <h3 style="margin:24px 0 8px;font-size:18px;">Detailed Problem Breakdown</h3>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;min-width:800px;">
+              <thead>
+                <tr style="background:#f3f4f6;">
+                  <th style="text-align:left;padding:10px 12px;font-size:12px;color:#6b7280;font-weight:600;">Question</th>
+                  <th style="text-align:left;padding:10px 12px;font-size:12px;color:#6b7280;font-weight:600;">Difficulty</th>
+                  <th style="text-align:center;padding:10px 12px;font-size:12px;color:#6b7280;font-weight:600;">Status</th>
+                  <th style="text-align:left;padding:10px 12px;font-size:12px;color:#6b7280;font-weight:600;">Time Taken</th>
+                  <th style="text-align:center;padding:10px 12px;font-size:12px;color:#6b7280;font-weight:600;">Attempts</th>
+                  <th style="text-align:left;padding:10px 12px;font-size:12px;color:#6b7280;font-weight:600;">Time Complexity</th>
+                  <th style="text-align:left;padding:10px 12px;font-size:12px;color:#6b7280;font-weight:600;">Space Complexity</th>
+                  <th style="text-align:left;padding:10px 12px;font-size:12px;color:#6b7280;font-weight:600;">Algorithms Used</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${questionRows}
+              </tbody>
+            </table>
+          </div>
 
           <p style="margin:24px 0 0;font-size:14px;color:#6b7280;">
             Keep pushing! We'll continue tracking your progress and highlighting trends.
@@ -281,12 +347,55 @@ async function sendSessionSummaryEmail(user, session) {
   }
 
   try {
-    const chartUrl = buildSessionChart(session);
-    const html = buildSessionSummaryHtml(user, session, chartUrl);
+    // Enrich session questions with submission data
+    const Submission = require("../models/Submission");
+    const enrichedQuestions = await Promise.all(
+      session.questions.map(async (q) => {
+        // Handle both Mongoose document and plain object
+        const question = q.toObject ? q.toObject() : q;
+        
+        // Find the most recent submission for this question
+        const submission = await Submission.findOne({
+          username: session.username,
+          questionName: question.name
+        })
+          .sort({ submittedAt: -1 })
+          .lean();
+
+        // If question has timeSpent and it's > 0, use it (it's in milliseconds)
+        // Otherwise, try to get from submission (it's in seconds, convert to ms)
+        let finalTimeSpent = question.timeSpent && question.timeSpent > 0 
+          ? question.timeSpent 
+          : null;
+        
+        if (!finalTimeSpent && submission && submission.timeSpent && submission.timeSpent > 0) {
+          finalTimeSpent = submission.timeSpent * 1000; // Convert seconds to milliseconds
+        }
+        
+        // If still no time, check if question was completed and use a default or 0
+        if (!finalTimeSpent) {
+          finalTimeSpent = 0;
+        }
+
+        return {
+          ...question,
+          timeSpent: finalTimeSpent || 0, // Ensure we have a value
+          submission: submission || null
+        };
+      })
+    );
+
+    const enrichedSession = {
+      ...session,
+      questions: enrichedQuestions
+    };
+
+    const chartUrl = buildSessionChart(enrichedSession);
+    const html = buildSessionSummaryHtml(user, enrichedSession, chartUrl);
 
     await sendEmail({
       to: user.email,
-      subject: `Session "${session.name}" summary`,
+      subject: `Session "${session.name}" summary - ${enrichedSession.completedQuestions || 0}/${enrichedSession.questions.length} completed`,
       html
     });
   } catch (error) {
