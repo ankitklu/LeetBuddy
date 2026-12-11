@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react"
+import { API_BASE_URL } from "~lib/api"
 import { Send, Copy, Check, Sparkles, Brain, Zap, Code, MessageSquare, Loader2 } from "lucide-react"
 
 type AITabProps = {
@@ -70,7 +71,7 @@ export default function AITab({ description, code, aiAnswer }: AITabProps) {
       const extractedCode = extractCode(userMessage.content)
       const codeToSend = extractedCode || code || ""
 
-      const response = await fetch("http://localhost:4000/api/ai-assistant", {
+      const response = await fetch(`${API_BASE_URL}/api/ai-assistant`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

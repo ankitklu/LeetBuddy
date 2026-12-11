@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API_BASE_URL } from "~lib/api"
 import { Flame, Calendar, TrendingUp } from "lucide-react";
 
 interface StreakData {
@@ -25,7 +26,7 @@ export default function StreakGraph({ username }: StreakGraphProps) {
 
   const fetchStreakData = async () => {
     try {
-      const response = await fetch(`http://localhost:4000/api/onboarding/stats/${username}`);
+      const response = await fetch(`${API_BASE_URL}/api/onboarding/stats/${username}`);
       if (response.ok) {
         const data = await response.json();
         setStreakData(data.streak);

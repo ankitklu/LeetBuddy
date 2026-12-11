@@ -13,10 +13,6 @@ function createEmailTransporter() {
       user: process.env.EMAIL_USER,
       pass: process.env.EMAIL_PASS
     },
-    tls: {
-      ciphers: 'SSLv3',
-      rejectUnauthorized: false
-    },
     connectionTimeout: 5000,
     greetingTimeout: 5000,
     socketTimeout: 5000,
@@ -207,20 +203,43 @@ async function sendReminderEmail(user) {
   }
 }
 
+function getHourInTimezone(date, timeZone) {
+  try {
+    const hour = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', hourCycle: 'h23' }).format(date);
+    return parseInt(hour, 10);
+  } catch (e) {
+    // Unknown/invalid timezone string: fall back to UTC
+    return date.getUTCHours();
+  }
+}
+
+// Optional fixed timezone for the weekly/monthly jobs (e.g. "Asia/Kolkata").
+// Without it, node-cron uses the timezone of whatever machine runs the server.
+function cronOptions() {
+  return process.env.CRON_TIMEZONE ? { timezone: process.env.CRON_TIMEZONE } : {};
+}
+
 // Check and send reminders based on user preferences
 async function checkAndSendReminders() {
   try {
     const now = new Date();
-    const currentHour = now.getHours();
-    const currentMinute = now.getMinutes();
-    const currentTime = `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`;
 
-    // Find users who need reminders at this time
-    const users = await User.find({
+    // Reminder times are stored as the user's local "HH:MM". Compare them in each
+    // user's own timezone instead of the server's, so reminders fire at the right
+    // hour no matter which machine or region the backend runs in. The job runs
+    // hourly, so match on the hour.
+    const candidates = await User.find({
       'preferences.practiceReminders.enabled': true,
-      'preferences.practiceReminders.time': currentTime,
       email: { $exists: true, $ne: null }
     });
+
+    const users = candidates.filter((user) => {
+      const reminderHour = parseInt(String(user.preferences?.practiceReminders?.time || '').split(':')[0], 10);
+      if (Number.isNaN(reminderHour)) return false;
+      const tz = user.preferences?.practiceReminders?.timezone || user.timezone || 'UTC';
+      return getHourInTimezone(now, tz) === reminderHour;
+    });
+    const currentTime = now.toISOString();
 
     console.log(`Checking reminders at ${currentTime}, found ${users.length} users`);
 
@@ -260,7 +279,7 @@ function initializeReminderScheduler() {
   cron.schedule('0 8 * * 0', async () => {
     console.log('Sending weekly reports...');
     await sendWeeklyReports();
-  });
+  }, cronOptions());
 
   console.log('Reminder scheduler initialized');
 }

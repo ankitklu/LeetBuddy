@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "description": "Ankit's Project",
   "author": "AnkitAnkit",
+  "packageManager": "pnpm@9.15.9",
   "scripts": {
     "dev": "plasmo dev",
     "build": "plasmo build",
@@ -33,19 +34,19 @@
       "https://leetcode.com/*"
     ],
     "web_accessible_resources": [
-    {
-      "resources": ["inject-fetch.js"],
-      "matches": ["https://leetcode.com/*"]
-    }
-  ],
-  "permissions": ["scripting", "activeTab", "clipboardWrite"]
-  },
-  "plasmo": {
-    "content_scripts": [
       {
-        "matches": ["https://leetcode.com/*"],
-        "js": ["content.tsx"]
+        "resources": [
+          "inject-fetch.js"
+        ],
+        "matches": [
+          "https://leetcode.com/*"
+        ]
       }
+    ],
+    "permissions": [
+      "scripting",
+      "activeTab",
+      "clipboardWrite"
     ]
   }
 }

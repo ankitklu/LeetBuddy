@@ -87,7 +87,8 @@ async function runMonthlyDigestJob() {
 }
 
 function scheduleMonthlyDigest() {
-  cron.schedule("0 9 1 * *", runMonthlyDigestJob);
+  const options = process.env.CRON_TIMEZONE ? { timezone: process.env.CRON_TIMEZONE } : {};
+  cron.schedule("0 9 1 * *", runMonthlyDigestJob, options);
   console.log("Monthly digest scheduler ready");
 }
 

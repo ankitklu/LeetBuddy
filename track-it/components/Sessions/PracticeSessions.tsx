@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { API_BASE_URL } from "~lib/api"
 import { ChevronLeft, Play, Square, RotateCcw, Eye, ChevronRight, ChevronDown, Plus, X, Trophy, Timer, Target, CheckCircle, Clock, BookOpen, Zap } from 'lucide-react';
 import Stopwatch from '~components/Stopwatch';
 
@@ -152,7 +153,7 @@ const PracticeSession: React.FC = () => {
         })
 
         // ✨ Call backend to fetch AI response
-        fetch("http://localhost:4000/api/ask-ai", {
+        fetch(`${API_BASE_URL}/api/ask-ai`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -241,7 +242,7 @@ const PracticeSession: React.FC = () => {
   const fetchSessions = async (username: string, page = 1) => {
     setSessionsLoading(true);
     try {
-      const response = await fetch(`http://localhost:4000/api/sessions/user/${username}?page=${page}&limit=5`);
+      const response = await fetch(`${API_BASE_URL}/api/sessions/user/${username}?page=${page}&limit=5`);
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data)) {
@@ -273,7 +274,7 @@ const PracticeSession: React.FC = () => {
     }
 
     try {
-      const response = await fetch('http://localhost:4000/api/sessions', {
+      const response = await fetch(`${API_BASE_URL}/api/sessions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -301,7 +302,7 @@ const PracticeSession: React.FC = () => {
   const startSession = async (session: Session) => {
     try {
       // Mark session as started in backend
-      await fetch(`http://localhost:4000/api/sessions/${session._id}/start`, {
+      await fetch(`${API_BASE_URL}/api/sessions/${session._id}/start`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' }
       });
@@ -329,7 +330,7 @@ const PracticeSession: React.FC = () => {
     if (!activeSession) return;
     
     try {
-      const response = await fetch(`http://localhost:4000/api/sessions/${activeSession.session._id}/finish`, {
+      const response = await fetch(`${API_BASE_URL}/api/sessions/${activeSession.session._id}/finish`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -374,7 +375,7 @@ const PracticeSession: React.FC = () => {
     const currentQuestion = activeSession.session.questions[activeSession.currentQuestionIndex];
     
     try {
-      const response = await fetch(`http://localhost:4000/api/sessions/${activeSession.session._id}/questions/${currentQuestion._id}/complete`, {
+      const response = await fetch(`${API_BASE_URL}/api/sessions/${activeSession.session._id}/questions/${currentQuestion._id}/complete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ timeSpent, attempts: currentQuestion.attempts || 1 })
@@ -402,7 +403,7 @@ const PracticeSession: React.FC = () => {
     const currentQuestion = activeSession.session.questions[activeSession.currentQuestionIndex];
     
     try {
-      await fetch(`http://localhost:4000/api/sessions/${activeSession.session._id}/questions/${currentQuestion._id}/attempts`, {
+      await fetch(`${API_BASE_URL}/api/sessions/${activeSession.session._id}/questions/${currentQuestion._id}/attempts`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ attempts })

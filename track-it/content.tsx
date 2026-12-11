@@ -1,8 +1,12 @@
-declare const chrome: any;
-
-import React from "react" 
+import type { PlasmoCSConfig } from "plasmo"
+import React from "react"
 import { createRoot } from "react-dom/client"
 import HelpButton from "./components/HelpButton"
+
+export const config: PlasmoCSConfig = {
+  matches: ["https://leetcode.com/*"],
+  run_at: "document_end"
+}
 
 console.log("Content script loaded.....") 
 

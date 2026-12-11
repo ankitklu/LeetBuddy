@@ -10,7 +10,8 @@ const userSchema = new mongoose.Schema(
     preferences: {
       practiceReminders: {
         enabled: { type: Boolean, default: false },
-        time: { type: String, default: "09:00" }
+        time: { type: String, default: "09:00" },
+        timezone: { type: String }
       },
       goals: {
         dailyQuestions: { type: Number, default: 1 },
