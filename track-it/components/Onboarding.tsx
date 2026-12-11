@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { API_BASE_URL } from "~lib/api"
 import { Bell, Mail, Target, CheckCircle, ArrowRight, X } from "lucide-react";
 
 interface OnboardingProps {
@@ -39,7 +40,7 @@ export default function Onboarding({ username, onComplete }: OnboardingProps) {
   const handleComplete = async () => {
     setLoading(true);
     try {
-      const response = await fetch("http://localhost:4000/api/onboarding/complete", {
+      const response = await fetch(`${API_BASE_URL}/api/onboarding/complete`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

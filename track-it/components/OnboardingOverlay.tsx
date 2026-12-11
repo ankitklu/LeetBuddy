@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { API_BASE_URL } from "~lib/api"
 import { Sparkles, Target, Mail, MapPin } from "lucide-react"
 
 type OnboardingValues = {
@@ -72,7 +73,7 @@ export default function OnboardingOverlay({ username, initialValues, onClose, on
     setError("")
 
     try {
-      const response = await fetch(`http://localhost:4000/api/users/${username}/onboarding`, {
+      const response = await fetch(`${API_BASE_URL}/api/users/${username}/onboarding`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form)

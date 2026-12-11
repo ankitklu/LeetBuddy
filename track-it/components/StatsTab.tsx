@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { API_BASE_URL } from "~lib/api"
 import { BarChart2, Calendar, Clock, Code, TrendingUp, Award, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface Submission {
@@ -54,7 +55,7 @@ export default function StatsTab({ username }: StatsTabProps) {
 
   const fetchAvailableMonths = async () => {
     try {
-      const res = await fetch(`http://localhost:4000/api/submissions/user/${username}/months`);
+      const res = await fetch(`${API_BASE_URL}/api/submissions/user/${username}/months`);
       const months = await res.json();
       setAvailableMonths(months);
       if (months.length > 0 && !selectedMonth) {
@@ -69,8 +70,8 @@ export default function StatsTab({ username }: StatsTabProps) {
     setLoading(true);
     try {
       const url = selectedMonth 
-        ? `http://localhost:4000/api/submissions/user/${username}?month=${selectedMonth}`
-        : `http://localhost:4000/api/submissions/user/${username}`;
+        ? `${API_BASE_URL}/api/submissions/user/${username}?month=${selectedMonth}`
+        : `${API_BASE_URL}/api/submissions/user/${username}`;
       
       const res = await fetch(url);
       const data = await res.json();
@@ -85,8 +86,8 @@ export default function StatsTab({ username }: StatsTabProps) {
   const fetchStats = async () => {
     try {
       const url = selectedMonth
-        ? `http://localhost:4000/api/submissions/user/${username}/stats?month=${selectedMonth}`
-        : `http://localhost:4000/api/submissions/user/${username}/stats`;
+        ? `${API_BASE_URL}/api/submissions/user/${username}/stats?month=${selectedMonth}`
+        : `${API_BASE_URL}/api/submissions/user/${username}/stats`;
       
       const res = await fetch(url);
       const data = await res.json();
@@ -99,7 +100,7 @@ export default function StatsTab({ username }: StatsTabProps) {
   const fetchHeatmap = async () => {
     setHeatmapLoading(true);
     try {
-      const res = await fetch(`http://localhost:4000/api/submissions/user/${username}/heatmap?month=${heatmapMonth}`);
+      const res = await fetch(`${API_BASE_URL}/api/submissions/user/${username}/heatmap?month=${heatmapMonth}`);
       if (res.ok) {
         const data = await res.json();
         setHeatmapData(data);

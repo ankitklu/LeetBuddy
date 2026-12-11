@@ -1,34 +1,33 @@
-chrome.runtime.onMessage.addListener((msg, sender) => {
-  // console.log("Background got:", msg)
+// Relays messages between the LeetCode content script and the side panel.
+// chrome.runtime.sendMessage rejects when no side panel is open to receive it;
+// swallow that so the service worker doesn't log uncaught errors.
+const relay = (msg: unknown) => {
+  chrome.runtime.sendMessage(msg).catch(() => {})
+}
 
-  if (
-    msg.type === "QUESTION_INFO" ||
-    msg.type === "VERDICT" ||
-    msg.type === "OPEN_AI_TAB"
-  ) {
-    chrome.runtime.sendMessage(msg)
-  }
+// Open the side panel when the toolbar icon is clicked.
+chrome.sidePanel
+  ?.setPanelBehavior({ openPanelOnActionClick: true })
+  .catch((err) => console.error("Failed to set side panel behavior:", err))
 
-  if (msg.type === "APPLY_CODE") {
-    // console.log("📤 Forwarding APPLY_CODE to active tab")
+chrome.runtime.onMessage.addListener((msg) => {
+  switch (msg?.type) {
+    case "QUESTION_INFO":
+    case "VERDICT":
+    case "OPEN_AI_TAB":
+    case "BUTTON_CLICKED":
+      relay(msg)
+      break
 
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, {
-          type: "APPLY_CODE",
-          code: msg.code,
-        })
-      }
-    })
-
-    if(msg.type === "BUTTON_CLICKED") {
-      chrome.runtime.sendMessage(msg)
-    }
-  }
-  if (msg.type === "VERDICT") {
-    chrome.runtime.sendMessage({
-      ...msg,
-      code: msg.code // Ensure code is passed through
-    });
+    case "APPLY_CODE":
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        const tabId = tabs[0]?.id
+        if (tabId) {
+          chrome.tabs
+            .sendMessage(tabId, { type: "APPLY_CODE", code: msg.code })
+            .catch(() => {})
+        }
+      })
+      break
   }
 })

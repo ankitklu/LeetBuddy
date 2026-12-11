@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API_BASE_URL } from "~lib/api"
 import { TrendingUp, BarChart3, PieChart, Target } from "lucide-react";
 
 interface AnalyticsProps {
@@ -29,7 +30,7 @@ export default function Analytics({ username }: AnalyticsProps) {
 
   const fetchAnalytics = async () => {
     try {
-      const response = await fetch(`http://localhost:4000/api/submissions/user/${username}/stats`);
+      const response = await fetch(`${API_BASE_URL}/api/submissions/user/${username}/stats`);
       if (response.ok) {
         const data = await response.json();
         

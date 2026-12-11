@@ -6,7 +6,10 @@ let accepted = false
 const originalFetch = window.fetch
 window.fetch = async (...args) => {
   const response = await originalFetch(...args)
-  const url = typeof args[0] === "string" ? args[0] : args[0].url
+  // fetch() accepts a string, a URL object or a Request object
+  const input = args[0]
+  const url =
+    typeof input === "string" ? input : input instanceof URL ? input.href : input?.url || ""
 
   if (url.includes("/submit")) {
     attempts += 1
@@ -36,7 +39,7 @@ window.fetch = async (...args) => {
           }
         })
       )
-    })
+    }).catch(() => {})
   }
 
   return response
@@ -45,6 +48,7 @@ window.fetch = async (...args) => {
 // ---- Also handle XHR ----
 const origOpen = XMLHttpRequest.prototype.open
 XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+  url = String(url)
   this.addEventListener("load", function () {
     if (url.includes("/check") || url.includes("/submit") || url.includes("/interpret_solution")) {
       try {

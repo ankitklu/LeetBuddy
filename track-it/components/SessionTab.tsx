@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { API_BASE_URL } from "~lib/api"
 
 type Question = { name: string; link: string }
 type Session = { sessionName: string; questions: Question[] }
@@ -32,7 +33,7 @@ export default function SessionTab() {
     setError("")
     if (!email || !password || !sessionName) return setError("All fields are required")
     try {
-      const res = await fetch("http://localhost:4000/api/sessions/check", {
+      const res = await fetch(`${API_BASE_URL}/api/sessions/check`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, sessionName })
@@ -51,7 +52,7 @@ export default function SessionTab() {
     if (questions.length === 0) return setError("Add at least one question")
 
     try {
-      const res = await fetch("http://localhost:4000/api/sessions/create", {
+      const res = await fetch(`${API_BASE_URL}/api/sessions/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, sessionName, questions })
@@ -82,7 +83,7 @@ export default function SessionTab() {
     setError("")
     if (!email || !password) return setError("Email & password required")
     try {
-      const res = await fetch("http://localhost:4000/api/sessions/use", {
+      const res = await fetch(`${API_BASE_URL}/api/sessions/use`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password })
@@ -337,7 +338,7 @@ export default function SessionTab() {
       <button
         className="bg-blue-600 px-4 py-2 rounded"
         onClick={async () => {
-          await fetch("http://localhost:4000/api/updateSession", {
+          await fetch(`${API_BASE_URL}/api/updateSession`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

@@ -1,4 +1,5 @@
 import { BarChart2, Bell, BookOpen, User, Sparkles, Trophy, Clock, CheckCircle, Target, Code } from "lucide-react"
+import { API_BASE_URL } from "~lib/api"
 import { useEffect, useState } from "react"
 import "./style.css"
 
@@ -121,7 +122,7 @@ function IndexSidePanel() {
           code: msg.code || ""
         })
 
-        fetch("http://localhost:4000/api/ask-ai", {
+        fetch(`${API_BASE_URL}/api/ask-ai`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -154,7 +155,7 @@ const handleStoreSubmission = async (data: {
     console.log("Starting submission storage...", data);
     
     // First, analyze the algorithm
-    const analysisRes = await fetch("http://localhost:4000/api/analyze-algorithm", {
+    const analysisRes = await fetch(`${API_BASE_URL}/api/analyze-algorithm`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code: data.code })
@@ -171,7 +172,7 @@ const handleStoreSubmission = async (data: {
     let spaceComplexity = "Unknown";
 
     try {
-      const complexityRes = await fetch("http://localhost:4000/api/analyze-complexity", {
+      const complexityRes = await fetch(`${API_BASE_URL}/api/analyze-complexity`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: data.code })
@@ -189,7 +190,7 @@ const handleStoreSubmission = async (data: {
     }
 
     // Then store the submission
-    const submissionRes = await fetch("http://localhost:4000/api/submissions", {
+    const submissionRes = await fetch(`${API_BASE_URL}/api/submissions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -247,7 +248,7 @@ const handleStoreSubmission = async (data: {
 
   const fetchOnboardingDetails = async (username: string) => {
     try {
-      const response = await fetch(`http://localhost:4000/api/users/${username}/onboarding`)
+      const response = await fetch(`${API_BASE_URL}/api/users/${username}/onboarding`)
       if (!response.ok) return
       const data = await response.json()
       setOnboardingDetails(data)
@@ -259,7 +260,7 @@ const handleStoreSubmission = async (data: {
 
   const syncUserProfile = async (user: LeetCodeUser) => {
     try {
-      const response = await fetch("http://localhost:4000/api/users/create-or-get", {
+      const response = await fetch(`${API_BASE_URL}/api/users/create-or-get`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(user)
