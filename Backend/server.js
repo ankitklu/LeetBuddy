@@ -5,6 +5,8 @@ const cors = require("cors")
 const sessionRoutes = require("./routes/sessionRoutes")
 const userRoutes = require("./routes/userRoutes.js")
 const submissionRoutes = require("./routes/submissionRoutes");
+const onboardingRoutes = require("./routes/onboardingRoutes");
+const leetcodeRoutes = require("./routes/leetcodeRoutes");
 const { initializeReminderScheduler } = require("./services/reminderScheduler");
 const { scheduleMonthlyDigest } = require("./services/monthlyDigestScheduler");
 
@@ -19,16 +21,15 @@ if (!MONGO_URI) {
   process.exit(1)
 }
 
-mongoose.connect(MONGO_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-})
+mongoose.connect(MONGO_URI)
 .then(() => console.log("......MongoDB connected........."))
 .catch((err) => console.error("MongoDB connection error:", err))
 
 app.use("/api/sessions", sessionRoutes)
 app.use("/api/users", userRoutes)  
 app.use("/api/submissions", submissionRoutes);
+app.use("/api/onboarding", onboardingRoutes);
+app.use("/api/leetcode", leetcodeRoutes);
 
 if (process.env.ENABLE_SCHEDULERS !== "false") {
   try {
@@ -43,6 +44,9 @@ const GEMINI_URL =
   process.env.GEMINI_URL ||
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
   const API_KEY = process.env.GEMINI_API_KEY
+if (!API_KEY) {
+  console.warn("GEMINI_API_KEY not set: AI endpoints will return errors until it is configured")
+}
 
   // ---- Predefined Prompt ----
  const DPROMPT = `
