@@ -1,0 +1,37 @@
+# LeetBuddy
+
+A Chrome extension (`track-it/`) that tracks your LeetCode practice, plus a Node/Express API (`Backend/`) that stores submissions and sessions in MongoDB, sends reminder/report emails and calls Gemini for AI help.
+
+Works on Windows, macOS and Linux.
+
+## Prerequisites
+
+- Node.js 18.18 or newer (20 LTS recommended, see `.nvmrc`)
+- pnpm 9 for the extension. Easiest: `corepack enable` (ships with Node), which picks the version pinned in `track-it/package.json`. Or run `npx pnpm@9 <command>`.
+- A MongoDB database (local `mongod` or a MongoDB Atlas connection string)
+- Google Chrome (or another Chromium browser)
+
+## 1. Backend
+
+```bash
+cd Backend
+cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
+npm ci
+npm run dev                 # or: npm start
+```
+
+Fill in `.env`: at minimum `MONGO_URI`; `GEMINI_API_KEY` for the AI features; `EMAIL_USER`/`EMAIL_PASS` (a Gmail app password) for emails. The API listens on `http://localhost:4000` by default.
+
+## 2. Extension
+
+```bash
+cd track-it
+pnpm install
+pnpm dev                    # development build with live reload
+# or
+pnpm build                  # production build
+```
+
+Then in Chrome open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `track-it/build/chrome-mv3-dev` (or `chrome-mv3-prod` for `pnpm build`). Click the extension's toolbar icon to open the side panel, and open any problem on leetcode.com.
+
+If the backend is not on `http://localhost:4000`, create `track-it/.env` from `track-it/.env.example` and set `PLASMO_PUBLIC_API_URL`, then rebuild.
