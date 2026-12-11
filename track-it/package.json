@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "description": "Ankit's Project",
   "author": "AnkitAnkit",
+  "license": "SEE LICENSE IN ../LICENSE",
   "packageManager": "pnpm@9.15.9",
   "scripts": {
     "dev": "plasmo dev",

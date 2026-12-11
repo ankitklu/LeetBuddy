@@ -35,3 +35,9 @@ pnpm build                  # production build
 Then in Chrome open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `track-it/build/chrome-mv3-dev` (or `chrome-mv3-prod` for `pnpm build`). Click the extension's toolbar icon to open the side panel, and open any problem on leetcode.com.
 
 If the backend is not on `http://localhost:4000`, create `track-it/.env` from `track-it/.env.example` and set `PLASMO_PUBLIC_API_URL`, then rebuild.
+
+## License
+
+Copyright (c) 2026 Ankit Mishra. All rights reserved.
+
+This project is source-available under the [PolyForm Strict License 1.0.0](LICENSE). You may read the code and use it for personal, non-commercial purposes, but you may **not** copy, redistribute, modify or build on it, or use it commercially, without written permission.
