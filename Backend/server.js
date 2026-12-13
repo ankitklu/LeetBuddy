@@ -7,6 +7,7 @@ const userRoutes = require("./routes/userRoutes.js")
 const submissionRoutes = require("./routes/submissionRoutes");
 const onboardingRoutes = require("./routes/onboardingRoutes");
 const leetcodeRoutes = require("./routes/leetcodeRoutes");
+const hintRoutes = require("./routes/hintRoutes");
 const { initializeReminderScheduler } = require("./services/reminderScheduler");
 const { scheduleMonthlyDigest } = require("./services/monthlyDigestScheduler");
 
@@ -30,6 +31,7 @@ app.use("/api/users", userRoutes)
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/onboarding", onboardingRoutes);
 app.use("/api/leetcode", leetcodeRoutes);
+app.use("/api/hints", hintRoutes);
 
 if (process.env.ENABLE_SCHEDULERS !== "false") {
   try {
@@ -47,62 +49,6 @@ const GEMINI_URL =
 if (!API_KEY) {
   console.warn("GEMINI_API_KEY not set: AI endpoints will return errors until it is configured")
 }
-
-  // ---- Predefined Prompt ----
- const DPROMPT = `
-You are an AI coding assistant for LeetCode problems.
-
-Given the problem description and the user's attempt, generate only the corrected and optimized solution in the same programming language.
-
-⚠️ Rules:
-- Output only the code.
-- Do NOT include any explanations, comments, markdown, or triple backticks.
-- The response must be valid, runnable code only.
-`
-
-
-  // ---- Routes ----
-  app.post("/api/ask-ai", async (req, res) => {
-    const { description, code } = req.body
-
-    if (!description || !code) {
-      return res.status(400).json({ error: "Missing description or code" })
-    }
-
-    const fullPrompt = `${DPROMPT}
-
-  📖 Problem:
-  ${description}
-
-  💻 User Code:
-  ${code}`
-
-    try {
-  const geminiRes = await fetch(`${GEMINI_URL}?key=${API_KEY}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: fullPrompt }] }]
-    })
-  })
-
-  const json = await geminiRes.json()
-  console.log("Gemini raw response:", JSON.stringify(json, null, 2))
-
-  let aiAnswer =
-    json?.candidates?.[0]?.content?.parts?.[0]?.text ||
-    "⚠️ No response from Gemini"
-
-  // 🧹 remove triple backticks and language hints
-  aiAnswer = aiAnswer.replace(/```[a-z]*\n?/gi, "").replace(/```/g, "").trim()
-
-  res.json({ answer: aiAnswer })
-} catch (err) {
-  console.error("Gemini API error:", err)
-  res.status(500).json({ error: "AI request failed" })
-}
-
-  })
 
 // AI Assistant endpoint - acts as assistant, never generates code
 const ASSISTANT_PROMPT = `You are an AI coding assistant for LeetCode problems. Your role is to HELP and GUIDE users, but NEVER generate complete code solutions.
