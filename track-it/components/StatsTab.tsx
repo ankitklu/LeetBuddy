@@ -11,6 +11,8 @@ interface Submission {
   submittedAt: string;
   timeComplexity?: string;
   spaceComplexity?: string;
+  score?: number;
+  hintsUsed?: number[];
 }
 
 interface StatsTabProps {
@@ -407,6 +409,18 @@ export default function StatsTab({ username }: StatsTabProps) {
                       <TrendingUp size={12} className="text-green-400" />
                       <span>{sub.attempts} attempt{sub.attempts !== 1 ? 's' : ''}</span>
                     </div>
+                    {typeof sub.score === "number" && (
+                      <div
+                        className="flex items-center gap-1.5 text-gray-300 col-span-2"
+                        title={sub.hintsUsed?.length ? `Hint levels used: ${sub.hintsUsed.join(", ")}` : "Solved without hints"}
+                      >
+                        <Award size={12} className={sub.score === 100 ? "text-yellow-400" : "text-gray-400"} />
+                        <span>
+                          Score {sub.score}/100
+                          {sub.hintsUsed?.length ? ` · ${sub.hintsUsed.length} hint${sub.hintsUsed.length > 1 ? "s" : ""}` : " · no hints"}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {sub.topics && sub.topics.length > 0 && (

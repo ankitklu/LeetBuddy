@@ -1,37 +1,7 @@
 import { useState, useRef, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { ChevronRight, ChevronDown } from "lucide-react"
-
-function getQuestionContext() {
-  let desc = ""
-
-  const descEl = document.querySelector("div[data-track-load='description_content']")
-  if (descEl) {
-    desc = descEl.textContent?.trim() || ""
-  }
-
-  if (!desc) {
-    const article = document.querySelector("#qd-content article")
-    if (article) {
-      desc = article.textContent?.trim() || ""
-    }
-  }
-
-  let code = ""
-  const codeEditor = document.querySelector(".monaco-editor textarea") as HTMLTextAreaElement
-  if (codeEditor) {
-    code = codeEditor.value
-  }
-
-  console.log("Extracted description:", desc.slice(0, 200))
-  console.log("Extracted code:", code.slice(0, 100))
-
-  return { description: desc, code }
-}
-
-
-
-
+import { getProblemContext } from "~lib/leetcode"
 
 export default function HelpButton() {
   const [open, setOpen] = useState(false)
@@ -80,16 +50,15 @@ export default function HelpButton() {
       <button
         className="w-full text-left px-3 py-2 rounded-md hover:bg-gray-800 text-sm transition"
         onClick={() => {
-          const detail = getQuestionContext()
           chrome.runtime.sendMessage({
             type: "OPEN_AI_TAB",
-            ...detail
+            ...getProblemContext()
           })
           setOpen(false)
         }}
 
       >
-         Ask AI
+        💡 Get a hint
       </button>
     </div>
   )

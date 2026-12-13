@@ -116,8 +116,6 @@ const PracticeSession: React.FC = () => {
   const [verdict, setVerdict] = useState<string>("");
   const [attempts, setAttempts] = useState<number>(0);
   const [activeTab, setActiveTab] = useState<'info' | 'ai'>('info');
-  const [aiContext, setAiContext] = useState<{ description: string; code: string }>({ description: '', code: '' });
-  const [aiAnswer, setAiAnswer] = useState<string>("");
   const [buttonClicked, setButtonClicked] = useState<string | null>("");
   
   // Stopwatch
@@ -144,31 +142,6 @@ const PracticeSession: React.FC = () => {
         }
         setVerdict(msg.verdict)
         if (msg.attempts) setAttempts(msg.attempts)
-      }
-      if (msg.type === "OPEN_AI_TAB") {
-        setActiveTab("ai")
-        setAiContext({
-          description: msg.description || "",
-          code: msg.code || ""
-        })
-
-        // ✨ Call backend to fetch AI response
-        fetch(`${API_BASE_URL}/api/ask-ai`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            description: msg.description,
-            code: msg.code
-          })
-        })
-          .then((res) => res.json())
-          .then((data) => {
-            setAiAnswer(data.answer || "No response from AI")
-          })
-          .catch((err) => {
-            console.error("AI fetch error:", err)
-            setAiAnswer("Failed to fetch AI response")
-          })
       }
     }
 

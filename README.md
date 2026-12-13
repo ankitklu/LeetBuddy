@@ -36,6 +36,18 @@ Then in Chrome open `chrome://extensions`, turn on **Developer mode**, click **L
 
 If the backend is not on `http://localhost:4000`, create `track-it/.env` from `track-it/.env.example` and set `PLASMO_PUBLIC_API_URL`, then rebuild.
 
+## Hint ladder
+
+On a LeetCode problem, open **Help in Coding → 💡 Get a hint**. The side panel's AI tab shows three hints that unlock in order:
+
+| Level | What you get | Cost |
+|---|---|---|
+| 1. Nudge | A guiding question, no spoilers | −10 |
+| 2. Approach | The idea, technique and complexity, no code | −25 |
+| 3. Pseudocode | Language-agnostic steps | −40 |
+
+Each problem starts at 100 points. Revealed hints are saved per user and problem (`HintUsage` in MongoDB), re-reading one is free, and the score is stored with your submission. Hints come from Gemini in structured JSON mode and need `GEMINI_API_KEY` in `Backend/.env`. Backend tests: `cd Backend && npm test`.
+
 ## License
 
 Copyright (c) 2026 Ankit Mishra. All rights reserved.

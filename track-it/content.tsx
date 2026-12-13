@@ -2,6 +2,7 @@ import type { PlasmoCSConfig } from "plasmo"
 import React from "react"
 import { createRoot } from "react-dom/client"
 import HelpButton from "./components/HelpButton"
+import { getProblemContext, getProblemSlug } from "~lib/leetcode"
 
 export const config: PlasmoCSConfig = {
   matches: ["https://leetcode.com/*"],
@@ -31,7 +32,7 @@ window.addEventListener("leetcode-verdict", (event: any) => {
 function sendQuestionInfo() {
   const title = document.querySelector("div.text-title-large")?.textContent?.trim()
   if (title) {
-    chrome.runtime.sendMessage({ type: "QUESTION_INFO", title })
+    chrome.runtime.sendMessage({ type: "QUESTION_INFO", title, slug: getProblemSlug() })
   }
 }
 
@@ -41,7 +42,7 @@ sendQuestionInfo()
 const observer = new MutationObserver(() => {
   const title = document.querySelector("div.text-title-large")?.textContent?.trim()
   if (title) {
-    chrome.runtime.sendMessage({ type: "QUESTION_INFO", title })
+    chrome.runtime.sendMessage({ type: "QUESTION_INFO", title, slug: getProblemSlug() })
   }
 
   injectHelpButton()
@@ -69,6 +70,13 @@ function injectHelpButton() {
     console.log("React HelpButton injected beside Save")
   }
 }
+
+// ---- Side panel asks for the current problem (used by the hint ladder) ----
+chrome.runtime.onMessage.addListener((msg: any, _sender, sendResponse) => {
+  if (msg?.type === "GET_PROBLEM_CONTEXT") {
+    sendResponse(getProblemContext())
+  }
+})
 
 // ---- Listen for APPLY_CODE messages ----
 chrome.runtime.onMessage.addListener((msg: any) => {
