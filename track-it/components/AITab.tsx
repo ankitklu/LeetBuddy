@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react"
 import { API_BASE_URL } from "~lib/api"
 import HintLadder, { type HintProblem } from "~components/HintLadder"
-import { Send, Copy, Check, Sparkles, Brain, Zap, Code, MessageSquare, Loader2 } from "lucide-react"
+import { Send, Copy, Check, Sparkles, Brain, Zap, Code, MessageSquare, Loader2, Square } from "lucide-react"
+import { readSSE } from "~lib/sse"
 
 type AITabProps = {
   description: string
@@ -15,7 +16,16 @@ interface Message {
   role: "user" | "assistant"
   content: string
   timestamp: Date
+  streaming?: boolean
 }
+
+const escapeHtml = (text: string) =>
+  text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
 
 export default function AITab({ description, code, username, problem }: AITabProps) {
   const [messages, setMessages] = useState<Message[]>([])
@@ -23,6 +33,12 @@ export default function AITab({ description, code, username, problem }: AITabPro
   const [isLoading, setIsLoading] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const scrollAreaRef = useRef<HTMLDivElement>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const stickToBottomRef = useRef(true)
+
+  // Stop any in-flight stream if the tab unmounts.
+  useEffect(() => () => abortRef.current?.abort(), [])
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   // Extract code blocks from message
@@ -37,10 +53,18 @@ export default function AITab({ description, code, username, problem }: AITabPro
     return ""
   }
 
-  // Scroll to bottom when new messages arrive
+  const isStreaming = messages.some((m) => m.streaming)
+
+  // Follow new text while streaming, unless the user has scrolled up to read.
+  const handleScroll = () => {
+    const el = scrollAreaRef.current
+    if (el) stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60
+  }
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [messages])
+    if (stickToBottomRef.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: isStreaming ? "auto" : "smooth", block: "end" })
+    }
+  }, [messages, isStreaming])
 
   // Initialize with welcome message if no messages
   useEffect(() => {
@@ -63,53 +87,85 @@ export default function AITab({ description, code, username, problem }: AITabPro
       content: inputMessage.trim(),
       timestamp: new Date()
     }
+    const assistantId = (Date.now() + 1).toString()
+    const controller = new AbortController()
+    abortRef.current = controller
+    stickToBottomRef.current = true
 
-    setMessages(prev => [...prev, userMessage])
+    setMessages((prev) => [...prev, userMessage])
     setInputMessage("")
     setIsLoading(true)
+
+    const update = (fn: (m: Message) => Partial<Message>) =>
+      setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, ...fn(m) } : m)))
+    let started = false
+    const startAssistantMessage = (content = "") => {
+      started = true
+      setMessages((prev) => [
+        ...prev,
+        { id: assistantId, role: "assistant", content, timestamp: new Date(), streaming: true }
+      ])
+    }
 
     try {
       // Extract code from message if present
       const extractedCode = extractCode(userMessage.content)
       const codeToSend = extractedCode || code || ""
 
-      const response = await fetch(`${API_BASE_URL}/api/ai-assistant`, {
+      const response = await fetch(`${API_BASE_URL}/api/ai-assistant/stream`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         body: JSON.stringify({
           message: userMessage.content,
           code: codeToSend,
           description: description || ""
-        })
+        }),
+        signal: controller.signal
       })
 
-      if (!response.ok) {
-        throw new Error("Failed to get AI response")
+      if (!response.ok || !response.body) {
+        const data = await response.json().catch(() => null)
+        throw new Error(data?.error || "Failed to get AI response")
       }
 
-      const data = await response.json()
-      const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: "assistant",
-        content: data.answer || "I couldn't generate a response. Please try again.",
-        timestamp: new Date()
+      startAssistantMessage()
+      for await (const evt of readSSE(response.body)) {
+        let payload: any = {}
+        try {
+          payload = JSON.parse(evt.data)
+        } catch {
+          continue
+        }
+        if (evt.event === "delta" && payload.text) {
+          update((m) => ({ content: m.content + payload.text }))
+        } else if (evt.event === "error") {
+          throw new Error(payload.error || "The AI stopped unexpectedly")
+        } else if (evt.event === "done") {
+          break
+        }
       }
-
-      setMessages(prev => [...prev, assistantMessage])
-    } catch (error) {
-      console.error("AI Assistant error:", error)
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: "assistant",
-        content: "❌ Sorry, I encountered an error. Please try again or check your connection.",
-        timestamp: new Date()
+      update((m) => ({
+        streaming: false,
+        content: m.content || "I couldn't generate a response. Please try again."
+      }))
+    } catch (error: any) {
+      const stopped = controller.signal.aborted
+      const note = stopped ? "*(stopped)*" : `❌ ${error?.message || "Sorry, I encountered an error. Please try again."}`
+      if (!stopped) console.error("AI Assistant error:", error)
+      if (started) {
+        update((m) => ({ streaming: false, content: m.content ? `${m.content}\n\n${note}` : note }))
+      } else {
+        startAssistantMessage(note)
+        update(() => ({ streaming: false }))
       }
-      setMessages(prev => [...prev, errorMessage])
     } finally {
+      if (abortRef.current === controller) abortRef.current = null
       setIsLoading(false)
       inputRef.current?.focus()
     }
   }
+
+  const handleStop = () => abortRef.current?.abort()
 
   const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -128,14 +184,20 @@ export default function AITab({ description, code, username, problem }: AITabPro
     }
   }
 
+  // Escape first (model output must never become live HTML), then apply light markdown.
+  // An unclosed ``` is treated as an open code block so partial streams render sensibly.
   const formatMessage = (content: string) => {
-    // Simple markdown-like formatting
-    return content
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/`(.*?)`/g, '<code class="bg-gray-700/50 px-1 py-0.5 rounded text-cyan-300">$1</code>')
-      .replace(/```([\s\S]*?)```/g, '<pre class="bg-gray-800/50 p-2 rounded my-2 overflow-x-auto"><code>$1</code></pre>')
-      .replace(/\n/g, '<br />')
+    const blocks: string[] = []
+    let html = escapeHtml(content).replace(/```[\w+-]*\n?([\s\S]*?)(?:```|$)/g, (_, codeText) => {
+      blocks.push(`<pre class="bg-gray-800/50 p-2 rounded my-2 overflow-x-auto"><code>${codeText}</code></pre>`)
+      return `\u0000${blocks.length - 1}\u0000`
+    })
+    html = html
+      .replace(/`([^`\n]+)`/g, '<code class="bg-gray-700/50 px-1 py-0.5 rounded text-cyan-300">$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+      .replace(/\n/g, "<br />")
+    return html.replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[Number(i)])
   }
 
   return (
@@ -177,7 +239,13 @@ export default function AITab({ description, code, username, problem }: AITabPro
       <HintLadder username={username} problem={problem} />
 
       {/* Messages area */}
-      <div className="relative z-10 flex-1 overflow-y-auto space-y-4 mb-4 pr-2 custom-scrollbar">
+      <div
+        ref={scrollAreaRef}
+        onScroll={handleScroll}
+        aria-live="polite"
+        aria-busy={isStreaming}
+        className="relative z-10 flex-1 overflow-y-auto space-y-4 mb-4 pr-2 custom-scrollbar"
+      >
         {messages.map((message) => (
           <div
             key={message.id}
@@ -198,10 +266,16 @@ export default function AITab({ description, code, username, problem }: AITabPro
             >
               <div
                 className="text-sm leading-relaxed"
-                dangerouslySetInnerHTML={{ __html: formatMessage(message.content) }}
+                dangerouslySetInnerHTML={{
+                  __html:
+                    formatMessage(message.content) +
+                    (message.streaming
+                      ? '<span class="inline-block w-1.5 h-4 ml-0.5 align-text-bottom bg-cyan-400 animate-pulse" aria-hidden="true"></span>'
+                      : "")
+                }}
               />
               
-              {message.role === "assistant" && (
+              {message.role === "assistant" && !message.streaming && message.id !== "welcome" && (
                 <button
                   onClick={() => handleCopy(message.content, message.id)}
                   className="mt-2 text-xs text-gray-400 hover:text-cyan-400 transition-colors flex items-center gap-1"
@@ -229,7 +303,7 @@ export default function AITab({ description, code, username, problem }: AITabPro
           </div>
         ))}
 
-        {isLoading && (
+        {isLoading && !isStreaming && (
           <div className="flex gap-3 justify-start">
             <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center">
               <Brain className="text-white w-4 h-4" />
@@ -267,20 +341,25 @@ export default function AITab({ description, code, username, problem }: AITabPro
               </div>
             )}
           </div>
+          {isLoading ? (
+            <button
+              onClick={handleStop}
+              aria-label="Stop generating"
+              className="bg-gray-700 hover:bg-gray-600 text-white px-6 py-3 rounded-lg transition-colors flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+            >
+              <Square className="w-4 h-4 fill-current" />
+              <span className="hidden sm:inline">Stop</span>
+            </button>
+          ) : (
           <button
             onClick={handleSend}
-            disabled={!inputMessage.trim() || isLoading}
+            disabled={!inputMessage.trim()}
             className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 disabled:from-gray-700 disabled:to-gray-700 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg transition-all duration-300 transform hover:scale-105 hover:shadow-lg hover:shadow-purple-500/25 flex items-center gap-2"
           >
-            {isLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              <>
-                <Send className="w-5 h-5" />
-                <span className="hidden sm:inline">Send</span>
-              </>
-            )}
+            <Send className="w-5 h-5" />
+            <span className="hidden sm:inline">Send</span>
           </button>
+          )}
         </div>
         <p className="text-xs text-gray-500 mt-2 px-1">
           💡 Tip: I'll help you understand and debug, but I won't write complete solutions. Learning is the goal!
