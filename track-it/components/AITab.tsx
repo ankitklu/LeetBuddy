@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef } from "react"
 import { API_BASE_URL } from "~lib/api"
+import HintLadder, { type HintProblem } from "~components/HintLadder"
 import { Send, Copy, Check, Sparkles, Brain, Zap, Code, MessageSquare, Loader2 } from "lucide-react"
 
 type AITabProps = {
   description: string
   code: string
-  aiAnswer: string
+  username?: string
+  problem: HintProblem
 }
 
 interface Message {
@@ -15,7 +17,7 @@ interface Message {
   timestamp: Date
 }
 
-export default function AITab({ description, code, aiAnswer }: AITabProps) {
+export default function AITab({ description, code, username, problem }: AITabProps) {
   const [messages, setMessages] = useState<Message[]>([])
   const [inputMessage, setInputMessage] = useState("")
   const [isLoading, setIsLoading] = useState(false)
@@ -171,6 +173,8 @@ export default function AITab({ description, code, aiAnswer }: AITabProps) {
           <span className="text-xs text-purple-300">Learning Mode</span>
         </div>
       </div>
+
+      <HintLadder username={username} problem={problem} />
 
       {/* Messages area */}
       <div className="relative z-10 flex-1 overflow-y-auto space-y-4 mb-4 pr-2 custom-scrollbar">

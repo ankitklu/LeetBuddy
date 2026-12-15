@@ -17,7 +17,7 @@ console.log("Sidepanel script loaded")
 
 function IndexSidePanel() {
   const [aiContext, setAiContext] = useState<{ description: string; code: string }>({ description: "", code: "" })
-  const [aiAnswer, setAiAnswer] = useState("")
+  const [problemSlug, setProblemSlug] = useState("")
   const [buttonClicked, setButtonClicked] = useState<string | null>(null)
   const [title, setTitle] = useState("")
   const [verdict, setVerdict] = useState("")
@@ -37,7 +37,7 @@ function IndexSidePanel() {
   const [onboardingDetails, setOnboardingDetails] = useState<any>(null)
 
   useEffect(() => {
-    let interval: number | null = null
+    let interval: ReturnType<typeof setInterval> | null = null
     if (timerStart && !timerStopped) {
       interval = setInterval(() => {
         setElapsed(Math.floor((Date.now() - timerStart.getTime()) / 1000))
@@ -84,8 +84,10 @@ function IndexSidePanel() {
           setElapsed(0)  
           setFrozenElapsed(0) 
           setTimerStopped(false)
+          setAiContext({ description: "", code: "" })
         }
         setTitle(msg.title)
+        if (msg.slug) setProblemSlug(msg.slug)
       }
       if (msg.type === "VERDICT") {
         if (msg.source === "submit") {
@@ -99,6 +101,7 @@ function IndexSidePanel() {
           
           handleStoreSubmission({
               questionName: title,
+              problemSlug,
               attempts: msg.attempts || attempts,
               timeSpent: submissionTimeSpent,
               code: msg.code || ""
@@ -117,27 +120,12 @@ function IndexSidePanel() {
       }
       if (msg.type === "OPEN_AI_TAB") {
         setActiveTab("ai")
+        if (msg.slug) setProblemSlug(msg.slug)
+        if (msg.title) setTitle(msg.title)
         setAiContext({
           description: msg.description || "",
           code: msg.code || ""
         })
-
-        fetch(`${API_BASE_URL}/api/ask-ai`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            description: msg.description,
-            code: msg.code
-          })
-        })
-          .then((res) => res.json())
-          .then((data) => {
-            setAiAnswer(data.answer || "No response from AI")
-          })
-          .catch((err) => {
-            console.error("AI fetch error:", err)
-            setAiAnswer("Failed to fetch AI response")
-          })
       }
     }
 
@@ -147,6 +135,7 @@ function IndexSidePanel() {
 
 const handleStoreSubmission = async (data: {
   questionName: string;
+  problemSlug?: string;
   attempts: number;
   timeSpent: number;
   code: string;
@@ -196,6 +185,7 @@ const handleStoreSubmission = async (data: {
       body: JSON.stringify({
         username: leetcodeUser?.username,
         questionName: data.questionName,
+        problemSlug: data.problemSlug,
         attempts: data.attempts,
         timeSpent: data.timeSpent,
         topics,
@@ -537,7 +527,12 @@ const handleStoreSubmission = async (data: {
 
               {activeTab === "ai" && (
                 <div className="animate-fade-in">
-                  <AITab description={aiContext.description} code={aiContext.code} aiAnswer={aiAnswer} />
+                  <AITab
+                    description={aiContext.description}
+                    code={aiContext.code}
+                    username={leetcodeUser?.username}
+                    problem={{ slug: problemSlug, title, ...aiContext }}
+                  />
                 </div>
               )}
             </div>

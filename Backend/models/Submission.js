@@ -10,6 +10,9 @@ const submissionSchema = new mongoose.Schema(
     timeComplexity: { type: String },
     spaceComplexity: { type: String },
     code: { type: String, required: true },
+    problemSlug: { type: String },
+    hintsUsed: { type: [Number], default: [] }, // hint levels revealed before solving
+    score: { type: Number }, // 100 minus hint costs; set by the server from HintUsage
     submittedAt: { type: Date, default: Date.now },
     month: { type: String }, // Format: "YYYY-MM" for easy filtering
     year: { type: Number }

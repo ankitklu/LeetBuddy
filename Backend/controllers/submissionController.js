@@ -1,4 +1,6 @@
 const Submission = require("../models/Submission");
+const HintUsage = require("../models/HintUsage");
+const { computeScore, isValidSlug } = require("../services/hintLadder");
 
 const createSubmission = async (req, res) => {
   try {
@@ -10,7 +12,8 @@ const createSubmission = async (req, res) => {
       topics, 
       timeComplexity, 
       spaceComplexity, 
-      code 
+      code,
+      problemSlug
     } = req.body;
 
     if (!username || !questionName || !code) {
@@ -19,8 +22,19 @@ const createSubmission = async (req, res) => {
       });
     }
 
+    // Score comes from the server's hint record, never from the client.
+    let hintsUsed = [];
+    const slug = isValidSlug(problemSlug) ? problemSlug : undefined;
+    if (slug) {
+      const usage = await HintUsage.findOne({ username, problemSlug: slug }).lean();
+      hintsUsed = (usage?.revealed || []).map((h) => h.level).sort((a, b) => a - b);
+    }
+
     const submittedAt = new Date();
     const submission = new Submission({
+      problemSlug: slug,
+      hintsUsed,
+      score: computeScore(hintsUsed),
       username,
       questionName,
       attempts: attempts || 1,
