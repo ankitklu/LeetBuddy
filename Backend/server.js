@@ -8,6 +8,7 @@ const submissionRoutes = require("./routes/submissionRoutes");
 const onboardingRoutes = require("./routes/onboardingRoutes");
 const leetcodeRoutes = require("./routes/leetcodeRoutes");
 const hintRoutes = require("./routes/hintRoutes");
+const assistantRoutes = require("./routes/assistantRoutes");
 const { initializeReminderScheduler } = require("./services/reminderScheduler");
 const { scheduleMonthlyDigest } = require("./services/monthlyDigestScheduler");
 
@@ -32,6 +33,7 @@ app.use("/api/submissions", submissionRoutes);
 app.use("/api/onboarding", onboardingRoutes);
 app.use("/api/leetcode", leetcodeRoutes);
 app.use("/api/hints", hintRoutes);
+app.use("/api/ai-assistant", assistantRoutes);
 
 if (process.env.ENABLE_SCHEDULERS !== "false") {
   try {
@@ -49,67 +51,6 @@ const GEMINI_URL =
 if (!API_KEY) {
   console.warn("GEMINI_API_KEY not set: AI endpoints will return errors until it is configured")
 }
-
-// AI Assistant endpoint - acts as assistant, never generates code
-const ASSISTANT_PROMPT = `You are an AI coding assistant for LeetCode problems. Your role is to HELP and GUIDE users, but NEVER generate complete code solutions.
-
-⚠️ IMPORTANT RULES:
-- DO NOT write complete code solutions
-- DO NOT provide full implementations
-- DO provide hints, explanations, and guidance
-- DO help debug errors and explain concepts
-- DO suggest approaches and algorithms
-- DO explain time/space complexity
-- DO help users understand their mistakes
-- DO provide code snippets only for illustration, not complete solutions
-
-Your goal is to TEACH and GUIDE, not SOLVE. Help users learn by understanding, not by copying code.`;
-
-app.post("/api/ai-assistant", async (req, res) => {
-  const { message, code, description } = req.body;
-
-  if (!message) {
-    return res.status(400).json({ error: "Message is required" });
-  }
-
-  const contextInfo = [];
-  if (description) {
-    contextInfo.push(`Problem Description:\n${description}`);
-  }
-  if (code) {
-    contextInfo.push(`User's Current Code:\n${code}`);
-  }
-
-  const fullPrompt = `${ASSISTANT_PROMPT}
-
-${contextInfo.length > 0 ? contextInfo.join('\n\n') + '\n\n' : ''}User Question/Request:
-${message}
-
-Remember: Guide and teach, but DO NOT provide complete code solutions.`;
-
-  try {
-    const geminiRes = await fetch(`${GEMINI_URL}?key=${API_KEY}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: fullPrompt }] }]
-      })
-    });
-
-    const json = await geminiRes.json();
-    let assistantResponse =
-      json?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "⚠️ No response from AI";
-
-    // Clean up response but keep explanations
-    assistantResponse = assistantResponse.trim();
-
-    res.json({ answer: assistantResponse });
-  } catch (err) {
-    console.error("AI Assistant error:", err);
-    res.status(500).json({ error: "AI request failed" });
-  }
-});
 
 // Gemini prompt for algorithm classification
 const ALGORITHM_CLASSIFICATION_PROMPT = `You are an algorithm classification expert. Analyze the provided code and determine which algorithm topics from the list below are used.

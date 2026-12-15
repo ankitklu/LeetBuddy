@@ -48,6 +48,10 @@ On a LeetCode problem, open **Help in Coding → 💡 Get a hint**. The side pan
 
 Each problem starts at 100 points. Revealed hints are saved per user and problem (`HintUsage` in MongoDB), re-reading one is free, and the score is stored with your submission. Hints come from Gemini in structured JSON mode and need `GEMINI_API_KEY` in `Backend/.env`. Backend tests: `cd Backend && npm test`.
 
+## Streaming AI chat
+
+The chat in the AI tab streams its replies: the backend calls Gemini's `streamGenerateContent` (Server-Sent Events) and forwards each chunk to the extension as an SSE `delta` event, so text appears as it is generated. **Stop** cancels the request all the way to Gemini. Endpoint: `POST /api/ai-assistant/stream` with `{ message, description?, code? }`.
+
 ## License
 
 Copyright (c) 2026 Ankit Mishra. All rights reserved.
