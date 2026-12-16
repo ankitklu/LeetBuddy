@@ -52,6 +52,12 @@ Each problem starts at 100 points. Revealed hints are saved per user and problem
 
 The chat in the AI tab streams its replies: the backend calls Gemini's `streamGenerateContent` (Server-Sent Events) and forwards each chunk to the extension as an SSE `delta` event, so text appears as it is generated. **Stop** cancels the request all the way to Gemini. Endpoint: `POST /api/ai-assistant/stream` with `{ message, description?, code? }`.
 
+## Why did it fail?
+
+After a **Wrong Answer**, **Time Limit Exceeded**, **Runtime Error** or **Memory Limit Exceeded** (on Run or Submit), the side panel shows the failing input, the expected output and yours. **Explain why it failed** sends the exact code LeetCode judged plus that test to `POST /api/explain-failure`. Gemini answers in a fixed JSON shape (bug category, where, why, a question to check yourself), and the server rejects answers that contain a fix: any code it quotes must come from your own submission. It's free and never rewrites your code.
+
+Extension tests (capture logic): `cd track-it && npm test`.
+
 ## License
 
 Copyright (c) 2026 Ankit Mishra. All rights reserved.
