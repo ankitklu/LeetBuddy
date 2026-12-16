@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "plasmo dev",
     "build": "plasmo build",
-    "package": "plasmo package"
+    "package": "plasmo package",
+    "test": "node --test"
   },
   "dependencies": {
     "axios": "^1.11.0",

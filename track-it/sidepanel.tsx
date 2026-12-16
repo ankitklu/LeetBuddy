@@ -11,6 +11,7 @@ import OnboardingOverlay from "./components/OnboardingOverlay"
 import Stopwatch from "~components/Stopwatch"
 import CelebrationOverlay from "~components/CelebrationOverlay"
 import StatsTab from "~components/StatsTab"
+import FailureExplainer, { type FailedRun, EXPLAINABLE_VERDICTS } from "~components/FailureExplainer"
 
 type LeetCodeUser = { username: string; avatar: string; ranking: number }
 console.log("Sidepanel script loaded")
@@ -18,6 +19,7 @@ console.log("Sidepanel script loaded")
 function IndexSidePanel() {
   const [aiContext, setAiContext] = useState<{ description: string; code: string }>({ description: "", code: "" })
   const [problemSlug, setProblemSlug] = useState("")
+  const [failedRun, setFailedRun] = useState<FailedRun | null>(null)
   const [buttonClicked, setButtonClicked] = useState<string | null>(null)
   const [title, setTitle] = useState("")
   const [verdict, setVerdict] = useState("")
@@ -85,38 +87,53 @@ function IndexSidePanel() {
           setFrozenElapsed(0) 
           setTimerStopped(false)
           setAiContext({ description: "", code: "" })
+          setFailedRun(null)
         }
         setTitle(msg.title)
         if (msg.slug) setProblemSlug(msg.slug)
       }
       if (msg.type === "VERDICT") {
+        // Only final judge results arrive here (inject-fetch waits for state SUCCESS).
+        if (!msg.verdict || msg.verdict === "Pending") return
+        setVerdict(msg.verdict)
+        if (msg.attempts) setAttempts(msg.attempts)
+
         if (msg.source === "submit") {
           setButtonClicked("Submit")
           const accepted = msg.verdict === "Accepted"
           setIsAccepted(accepted)
           setShowCelebration(true)
 
-          // Calculate time spent from elapsed time (convert seconds to seconds for submission)
-          const submissionTimeSpent = elapsed || frozenElapsed || 0;
-          
-          handleStoreSubmission({
-              questionName: title,
-              problemSlug,
-              attempts: msg.attempts || attempts,
-              timeSpent: submissionTimeSpent,
-              code: msg.code || ""
-            });
-
           if (accepted) {
             setTimerStopped(true)
-            // console.log("Final time (s):", elapsed)
-            // console.log("Solution accepted")
-
-            
+            // Save solved problems only, with the exact code LeetCode accepted.
+            if (msg.code) {
+              handleStoreSubmission({
+                questionName: title,
+                problemSlug: msg.slug || problemSlug,
+                attempts: msg.attempts || attempts,
+                timeSpent: elapsed || frozenElapsed || 0,
+                code: msg.code
+              })
+            }
           }
+        } else {
+          setButtonClicked("Run")
         }
-        setVerdict(msg.verdict)
-        if (msg.attempts) setAttempts(msg.attempts)
+
+        setFailedRun(
+          EXPLAINABLE_VERDICTS.includes(msg.verdict)
+            ? {
+                verdict: msg.verdict,
+                source: msg.source,
+                slug: msg.slug || problemSlug,
+                title,
+                code: msg.code || "",
+                lang: msg.lang || "",
+                details: msg.details || {}
+              }
+            : null
+        )
       }
       if (msg.type === "OPEN_AI_TAB") {
         setActiveTab("ai")
@@ -483,6 +500,12 @@ const handleStoreSubmission = async (data: {
                       <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-green-400/5 to-emerald-400/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                     </div>
                   </div>
+
+                  {failedRun && (
+                    <div className="mt-4">
+                      <FailureExplainer failure={failedRun} onDismiss={() => setFailedRun(null)} />
+                    </div>
+                  )}
 
                   <div className="mt-6">
                     <Stopwatch
