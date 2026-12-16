@@ -9,6 +9,7 @@ const onboardingRoutes = require("./routes/onboardingRoutes");
 const leetcodeRoutes = require("./routes/leetcodeRoutes");
 const hintRoutes = require("./routes/hintRoutes");
 const assistantRoutes = require("./routes/assistantRoutes");
+const explainRoutes = require("./routes/explainRoutes");
 const { initializeReminderScheduler } = require("./services/reminderScheduler");
 const { scheduleMonthlyDigest } = require("./services/monthlyDigestScheduler");
 
@@ -34,6 +35,7 @@ app.use("/api/onboarding", onboardingRoutes);
 app.use("/api/leetcode", leetcodeRoutes);
 app.use("/api/hints", hintRoutes);
 app.use("/api/ai-assistant", assistantRoutes);
+app.use("/api/explain-failure", explainRoutes);
 
 if (process.env.ENABLE_SCHEDULERS !== "false") {
   try {
