@@ -82,3 +82,22 @@ test("ignores unrelated and malformed responses; long fields are truncated", () 
   assert.ok(events[0].details.input.length < 4100)
   assert.match(events[0].details.input, /\[truncated\]$/)
 })
+
+test("Accepted submit carries LeetCode's runtime, percentile and memory", () => {
+  const { events, done } = setup()
+  done("/problems/two-sum/submit/", { typed_code: CODE, lang: "python3" }, { submission_id: 55 })
+  done("/submissions/detail/55/check/", null, {
+    state: "SUCCESS", status_msg: "Accepted", status_runtime: "52 ms", runtime_percentile: 81.37,
+    status_memory: "17.9 MB", total_correct: 63, total_testcases: 63
+  })
+  assert.equal(events[0].details.runtimeMs, 52)
+  assert.equal(events[0].details.runtimePercentile, 81.37)
+  assert.equal(events[0].details.memory, "17.9 MB")
+})
+
+test("a runtime of N/A is left out", () => {
+  const { events, done } = setup()
+  done("/problems/two-sum/submit/", { typed_code: CODE }, { submission_id: 56 })
+  done("/submissions/detail/56/check/", null, { state: "SUCCESS", status_msg: "Time Limit Exceeded", status_runtime: "N/A" })
+  assert.equal("runtimeMs" in events[0].details, false)
+})

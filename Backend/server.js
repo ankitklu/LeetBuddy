@@ -10,6 +10,7 @@ const leetcodeRoutes = require("./routes/leetcodeRoutes");
 const hintRoutes = require("./routes/hintRoutes");
 const assistantRoutes = require("./routes/assistantRoutes");
 const explainRoutes = require("./routes/explainRoutes");
+const complexityRoutes = require("./routes/complexityRoutes");
 const similarRoutes = require("./routes/similarRoutes");
 const { ensureVectorIndex } = require("./services/vectorStore");
 const { initializeReminderScheduler } = require("./services/reminderScheduler");
@@ -40,7 +41,8 @@ app.use("/api/onboarding", onboardingRoutes);
 app.use("/api/leetcode", leetcodeRoutes);
 app.use("/api/hints", hintRoutes);
 app.use("/api/ai-assistant", assistantRoutes);
-app.use("/api/explain-failure", explainRoutes);
+app.use("/api/explain-failure", explainRoutes)
+app.use("/api/analyze-complexity", complexityRoutes);
 app.use("/api/similar", similarRoutes);
 
 if (process.env.ENABLE_SCHEDULERS !== "false") {
@@ -76,13 +78,6 @@ RULES:
 CODE TO ANALYZE:
 `;
 
-const COMPLEXITY_PROMPT = `You are an algorithm analysis assistant. Given a code snippet, respond ONLY with a valid JSON object describing its time and space complexity in Big-O notation.
-
-Rules:
-1. Reply strictly as: {"timeComplexity":"O(...)", "spaceComplexity":"O(...)"}
-2. If uncertain, provide your best reasonable estimate.
-3. Do not add any commentary or formatting outside the JSON.`;
-
 app.post("/api/analyze-algorithm", async (req, res) => {
   const { code } = req.body;
 
@@ -112,59 +107,6 @@ app.post("/api/analyze-algorithm", async (req, res) => {
   } catch (err) {
     console.error("Algorithm analysis error:", err);
     res.status(500).json({ error: "Failed to analyze algorithm" });
-  }
-});
-
-app.post("/api/analyze-complexity", async (req, res) => {
-  const { code } = req.body;
-
-  if (!code) {
-    return res.status(400).json({ error: "Code is required" });
-  }
-
-  try {
-    const response = await fetch(`${GEMINI_URL}?key=${API_KEY}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: `${COMPLEXITY_PROMPT}\n${code}` }]
-          }
-        ]
-      })
-    });
-
-    const json = await response.json();
-    let content = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    content = content.replace(/```json|```/gi, "").trim();
-
-    const fallback = {
-      timeComplexity: "Unknown",
-      spaceComplexity: "Unknown"
-    };
-
-    let parsed = null;
-    try {
-      parsed = JSON.parse(content);
-    } catch (err) {
-      // try to extract lines like "Time Complexity: O(...)" or JSON-ish values
-      const timeMatch = content.match(/time\s*complexity[:\-]?\s*(O[^,\n]+)/i);
-      const spaceMatch = content.match(/space\s*complexity[:\-]?\s*(O[^,\n]+)/i);
-      parsed = {
-        timeComplexity: timeMatch ? timeMatch[1].trim() : fallback.timeComplexity,
-        spaceComplexity: spaceMatch ? spaceMatch[1].trim() : fallback.spaceComplexity
-      };
-    }
-
-    res.json({
-      timeComplexity: parsed?.timeComplexity || fallback.timeComplexity,
-      spaceComplexity: parsed?.spaceComplexity || fallback.spaceComplexity
-    });
-  } catch (err) {
-    console.error("Complexity analysis error:", err);
-    res.status(500).json({ error: "Failed to analyze complexity" });
   }
 });
 

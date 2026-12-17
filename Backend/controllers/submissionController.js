@@ -3,6 +3,9 @@ const HintUsage = require("../models/HintUsage");
 const { computeScore, isValidSlug } = require("../services/hintLadder");
 const { indexSubmission } = require("../services/similarProblems");
 
+const optionalNumber = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? undefined : Number(v));
+const CHECK_STATUSES = ["consistent", "claim_too_slow", "slower_than_claim", "unchecked"];
+
 const createSubmission = async (req, res) => {
   try {
     const { 
@@ -14,7 +17,11 @@ const createSubmission = async (req, res) => {
       timeComplexity, 
       spaceComplexity, 
       code,
-      problemSlug
+      problemSlug,
+      complexityReason,
+      complexityCheck,
+      runtimeMs,
+      runtimePercentile
     } = req.body;
 
     if (!username || !questionName || !code) {
@@ -43,6 +50,12 @@ const createSubmission = async (req, res) => {
       topics: topics || [],
       timeComplexity,
       spaceComplexity,
+      complexityReason: typeof complexityReason === "string" ? complexityReason.slice(0, 300) : undefined,
+      complexityCheck: CHECK_STATUSES.includes(complexityCheck?.status)
+        ? { status: complexityCheck.status, message: String(complexityCheck.message || "").slice(0, 600) }
+        : undefined,
+      runtimeMs: optionalNumber(runtimeMs),
+      runtimePercentile: optionalNumber(runtimePercentile),
       code,
       submittedAt,
       month: `${submittedAt.getFullYear()}-${String(submittedAt.getMonth() + 1).padStart(2, '0')}`,

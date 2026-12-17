@@ -4,6 +4,7 @@ import { Trophy, Clock, Target, CheckCircle } from 'lucide-react'
 interface CelebrationOverlayProps {
 //   isVisible: boolean
   onClose: () => void
+  onAnalyze?: () => void // shows the complexity check card; absent when there is nothing to show
   questionName: string
   buttonClicked: string
   verdict: string
@@ -13,6 +14,7 @@ interface CelebrationOverlayProps {
 const CelebrationOverlay: React.FC<CelebrationOverlayProps> = ({
 //   isVisible,
   onClose,
+  onAnalyze,
   verdict,
   questionName,
   buttonClicked,
@@ -88,14 +90,16 @@ const CelebrationOverlay: React.FC<CelebrationOverlayProps> = ({
 
         {/* Action buttons */}
         <div className="space-y-3">
-          {/* Analyze complexity button */}
-          <button className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold py-4 px-6 rounded-xl transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/25 flex items-center justify-center gap-2">
+          {/* Complexity check button */}
+          {onAnalyze && (
+          <button type="button" onClick={onAnalyze} className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold py-4 px-6 rounded-xl transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/25 flex items-center justify-center gap-2">
             <CheckCircle size={20} />
-            Want to analyze the time and space complexity
+            See the complexity check
             <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
           </button>
+          )}
 
           {/* Continue reviewing button */}
           <button 

@@ -16,11 +16,19 @@ export function getProblemTitle(): string {
   return document.querySelector("div.text-title-large")?.textContent?.trim() || ""
 }
 
+// textContent turns "10<sup>5</sup>" into "105", which breaks constraints. Keep it as "10^5".
+function readDescription(el: Element | null): string {
+  if (!el) return ""
+  const clone = el.cloneNode(true) as HTMLElement
+  clone.querySelectorAll("sup").forEach((sup) => sup.replaceWith(`^${sup.textContent ?? ""}`))
+  clone.querySelectorAll("p, li, pre, br").forEach((node) => node.after("\n"))
+  return (clone.textContent || "").replace(/\n{3,}/g, "\n\n").trim()
+}
+
 export function getProblemContext(): ProblemContext {
-  let description =
-    document.querySelector("div[data-track-load='description_content']")?.textContent?.trim() || ""
+  let description = readDescription(document.querySelector("div[data-track-load='description_content']"))
   if (!description) {
-    description = document.querySelector("#qd-content article")?.textContent?.trim() || ""
+    description = readDescription(document.querySelector("#qd-content article"))
   }
 
   // The content script cannot reach Monaco's API (isolated world), so read the rendered lines.
