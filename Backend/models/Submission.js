@@ -9,6 +9,13 @@ const submissionSchema = new mongoose.Schema(
     topics: [{ type: String }], // Array of algorithm topics
     timeComplexity: { type: String },
     spaceComplexity: { type: String },
+    complexityReason: { type: String }, // one-line justification from the complexity check
+    complexityCheck: {
+      status: { type: String, enum: ["consistent", "claim_too_slow", "slower_than_claim", "unchecked"] },
+      message: { type: String }
+    },
+    runtimeMs: { type: Number }, // LeetCode's reported runtime for the accepted submission
+    runtimePercentile: { type: Number },
     code: { type: String, required: true },
     problemSlug: { type: String },
     hintsUsed: { type: [Number], default: [] }, // hint levels revealed before solving
