@@ -11,6 +11,9 @@ interface Submission {
   submittedAt: string;
   timeComplexity?: string;
   spaceComplexity?: string;
+  complexityReason?: string;
+  complexityCheck?: { status: string; message: string };
+  runtimeMs?: number;
   score?: number;
   hintsUsed?: number[];
 }
@@ -442,9 +445,17 @@ export default function StatsTab({ username }: StatsTabProps) {
                   )}
 
                   {(sub.timeComplexity || sub.spaceComplexity) && (
-                    <div className="pt-2 border-t border-gray-700/50 flex gap-3 text-xs text-gray-400">
-                      {sub.timeComplexity && <span>Time: {sub.timeComplexity}</span>}
-                      {sub.spaceComplexity && <span>Space: {sub.spaceComplexity}</span>}
+                    <div className="pt-2 border-t border-gray-700/50 text-xs text-gray-400 space-y-1">
+                      <div className="flex flex-wrap gap-3">
+                        {sub.timeComplexity && <span>Time: {sub.timeComplexity}</span>}
+                        {sub.spaceComplexity && <span>Space: {sub.spaceComplexity}</span>}
+                        {typeof sub.runtimeMs === "number" && <span>Ran in {sub.runtimeMs} ms</span>}
+                        {sub.complexityCheck?.status === "consistent" && <span className="text-green-400">matches runtime</span>}
+                        {(sub.complexityCheck?.status === "claim_too_slow" || sub.complexityCheck?.status === "slower_than_claim") && (
+                          <span className="text-amber-400" title={sub.complexityCheck.message}>runtime disagrees</span>
+                        )}
+                      </div>
+                      {sub.complexityReason && <p className="text-gray-500">{sub.complexityReason}</p>}
                     </div>
                   )}
                 </div>

@@ -12,6 +12,8 @@ import Stopwatch from "~components/Stopwatch"
 import CelebrationOverlay from "~components/CelebrationOverlay"
 import StatsTab from "~components/StatsTab"
 import FailureExplainer, { type FailedRun, EXPLAINABLE_VERDICTS } from "~components/FailureExplainer"
+import ComplexityCard, { type ComplexityState, type RunStats } from "~components/ComplexityCard"
+import { fetchLiveContext } from "~lib/liveContext"
 
 type LeetCodeUser = { username: string; avatar: string; ranking: number }
 console.log("Sidepanel script loaded")
@@ -20,6 +22,7 @@ function IndexSidePanel() {
   const [aiContext, setAiContext] = useState<{ description: string; code: string }>({ description: "", code: "" })
   const [problemSlug, setProblemSlug] = useState("")
   const [failedRun, setFailedRun] = useState<FailedRun | null>(null)
+  const [complexity, setComplexity] = useState<ComplexityState | null>(null)
   const [buttonClicked, setButtonClicked] = useState<string | null>(null)
   const [title, setTitle] = useState("")
   const [verdict, setVerdict] = useState("")
@@ -88,6 +91,7 @@ function IndexSidePanel() {
           setTimerStopped(false)
           setAiContext({ description: "", code: "" })
           setFailedRun(null)
+          setComplexity(null)
         }
         setTitle(msg.title)
         if (msg.slug) setProblemSlug(msg.slug)
@@ -104,6 +108,7 @@ function IndexSidePanel() {
           setIsAccepted(accepted)
           setShowCelebration(true)
 
+          if (!accepted) setComplexity(null)
           if (accepted) {
             setTimerStopped(true)
             // Save solved problems only, with the exact code LeetCode accepted.
@@ -113,7 +118,13 @@ function IndexSidePanel() {
                 problemSlug: msg.slug || problemSlug,
                 attempts: msg.attempts || attempts,
                 timeSpent: elapsed || frozenElapsed || 0,
-                code: msg.code
+                code: msg.code,
+                lang: msg.lang || "",
+                run: {
+                  runtimeMs: msg.details?.runtimeMs,
+                  runtimePercentile: msg.details?.runtimePercentile,
+                  memory: msg.details?.memory
+                }
               })
             }
           }
@@ -156,43 +167,45 @@ const handleStoreSubmission = async (data: {
   attempts: number;
   timeSpent: number;
   code: string;
+  lang: string;
+  run: RunStats;
 }) => {
   try {
     console.log("Starting submission storage...", data);
     
-    // First, analyze the algorithm
-    const analysisRes = await fetch(`${API_BASE_URL}/api/analyze-algorithm`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: data.code })
-    });
-    
-    if (!analysisRes.ok) {
-      throw new Error("Algorithm analysis failed");
-    }
-    
-    const { topics } = await analysisRes.json();
-    console.log("Analyzed topics:", topics);
+    setComplexity({ status: "loading", run: data.run })
+    const live = await fetchLiveContext()
 
-    let timeComplexity = "Unknown";
-    let spaceComplexity = "Unknown";
-
-    try {
-      const complexityRes = await fetch(`${API_BASE_URL}/api/analyze-complexity`, {
+    const [topicsResult, complexityResult] = await Promise.allSettled([
+      fetch(`${API_BASE_URL}/api/analyze-algorithm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: data.code })
-      });
+      }).then(async (r) => (r.ok ? (await r.json()).topics || [] : [])),
+      fetch(`${API_BASE_URL}/api/analyze-complexity`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: data.code,
+          lang: data.lang,
+          description: live?.description || "",
+          runtimeMs: data.run.runtimeMs,
+          runtimePercentile: data.run.runtimePercentile
+        })
+      }).then(async (r) => {
+        const body = await r.json().catch(() => null)
+        if (!r.ok) throw new Error(body?.error || `Complexity check failed (${r.status})`)
+        return body
+      })
+    ])
 
-      if (complexityRes.ok) {
-        const complexity = await complexityRes.json();
-        timeComplexity = complexity.timeComplexity || timeComplexity;
-        spaceComplexity = complexity.spaceComplexity || spaceComplexity;
-      } else {
-        console.warn("Complexity analysis failed with status:", complexityRes.status);
-      }
-    } catch (complexityErr) {
-      console.error("Complexity analysis error:", complexityErr);
+    const topics = topicsResult.status === "fulfilled" ? topicsResult.value : []
+    const analysis = complexityResult.status === "fulfilled" ? complexityResult.value : null
+    if (analysis) {
+      setComplexity({ status: "done", run: data.run, result: analysis })
+    } else {
+      const reason = complexityResult.status === "rejected" ? complexityResult.reason?.message : ""
+      setComplexity({ status: "error", run: data.run, error: reason || "Complexity check failed" })
     }
 
     // Then store the submission
@@ -207,8 +220,12 @@ const handleStoreSubmission = async (data: {
         timeSpent: data.timeSpent,
         topics,
         code: data.code,
-        timeComplexity,
-        spaceComplexity
+        timeComplexity: analysis?.timeComplexity || "Unknown",
+        spaceComplexity: analysis?.spaceComplexity || "Unknown",
+        complexityReason: analysis?.justification,
+        complexityCheck: analysis?.check && { status: analysis.check.status, message: analysis.check.message },
+        runtimeMs: data.run.runtimeMs,
+        runtimePercentile: data.run.runtimePercentile
       })
     });
 
@@ -374,6 +391,14 @@ const handleStoreSubmission = async (data: {
           buttonClicked={buttonClicked ?? "—"}
           verdict={verdict}
           onClose={() => setShowCelebration(false)}
+          onAnalyze={
+            complexity
+              ? () => {
+                  setShowCelebration(false)
+                  setTimeout(() => document.getElementById("complexity-card")?.scrollIntoView({ behavior: "smooth" }), 50)
+                }
+              : undefined
+          }
         />
       )}
       <div className="h-screen w-full max-w-[440px] bg-gradient-to-br from-gray-950 via-gray-900 to-black text-gray-200 overflow-hidden relative">
@@ -504,6 +529,12 @@ const handleStoreSubmission = async (data: {
                   {failedRun && (
                     <div className="mt-4">
                       <FailureExplainer failure={failedRun} onDismiss={() => setFailedRun(null)} />
+                    </div>
+                  )}
+
+                  {complexity && (
+                    <div className="mt-4">
+                      <ComplexityCard state={complexity} onDismiss={() => setComplexity(null)} />
                     </div>
                   )}
 

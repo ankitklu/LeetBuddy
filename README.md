@@ -58,6 +58,16 @@ After a **Wrong Answer**, **Time Limit Exceeded**, **Runtime Error** or **Memory
 
 Extension tests (capture logic): `cd track-it && npm test`.
 
+## Complexity check
+
+When a submission is **Accepted**, the side panel analyses the accepted code and shows a "Complexity check" card. Gemini must answer in a fixed JSON format: `timeComplexity`, `spaceComplexity`, a one-line `justification`, and the `inputSizes` it used (each with its max value and the constraint line copied from the problem). The server checks the answer before using it:
+
+- the Big-O strings must parse (`O(n log n)`, `O(V + E)`, `O(2^n)` ...), and every variable in them needs an input size;
+- each constraint must be quoted from the problem, and its max value must appear in that line;
+- the justification must be one short line.
+
+A broken answer is retried once, then rejected. The claim is then evaluated at the largest input and compared with LeetCode's reported runtime: **matches**, **claim too slow** (e.g. O(n²) at n = 10^5 couldn't finish in 45 ms) or **slower than claim** (hidden costs). The time, space, reason and check are saved with the submission and shown in Stats.
+
 ## License
 
 Copyright (c) 2026 Ankit Mishra. All rights reserved.

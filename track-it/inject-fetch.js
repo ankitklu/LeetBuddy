@@ -44,6 +44,14 @@
     return Number.isFinite(n) ? n : undefined
   }
 
+  // "52 ms" -> 52, "1.2 s" -> 1200. LeetCode reports "N/A" when the code did not finish.
+  function parseMs(value) {
+    const m = String(value ?? "").match(/^\s*([\d.]+)\s*(ms|s)?\s*$/i)
+    if (!m) return undefined
+    const n = Number(m[1])
+    return m[2] && m[2].toLowerCase() === "s" ? n * 1000 : n
+  }
+
   // Turns a final /check/ response (+ what we captured at submit time) into one verdict object.
   function normalizeResult(id, data, meta) {
     const source = meta?.kind || (String(id).startsWith("runcode") ? "run" : "submit")
@@ -71,6 +79,12 @@
     details.error = text(data.full_runtime_error || data.runtime_error || data.full_compile_error || data.compile_error)
     details.totalCorrect = num(data.total_correct)
     details.totalTestcases = num(data.total_testcases)
+    // Accepted submissions report how long the code ran and how it compares with others.
+    const runtimeMs = parseMs(data.status_runtime)
+    const runtimePercentile = num(data.runtime_percentile)
+    if (runtimeMs !== undefined) details.runtimeMs = runtimeMs
+    if (runtimePercentile !== undefined) details.runtimePercentile = runtimePercentile
+    if (data.status_memory) details.memory = String(data.status_memory)
 
     return {
       id: String(id),
