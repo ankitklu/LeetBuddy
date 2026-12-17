@@ -17,14 +17,15 @@ script.src = chrome.runtime.getURL("inject-fetch.js")
 document.documentElement.appendChild(script)
 script.remove()
  
-// Listen for verdicts 
+// One message per final judge result (see inject-fetch.js). The code is what LeetCode
+// actually received; the DOM is only a fallback if the submit request wasn't seen.
 window.addEventListener("leetcode-verdict", (event: any) => {
-  const detail = event.detail
+  const detail = event.detail || {}
   chrome.runtime.sendMessage({
     type: "VERDICT",
-    source: detail.source,
-    verdict: detail.verdict,
-    raw: detail.data
+    ...detail,
+    slug: detail.slug || getProblemSlug(),
+    code: detail.code || getProblemContext().code
   })
 })
 
@@ -145,65 +146,5 @@ function listenForButtonClicks() {
 
 listenForButtonClicks()
 
-// Function to get current code from Monaco editor
-// ---- Get code from Monaco Editor ----
-function getCurrentCode(): string {
-  try {
-    const monaco = (window as any).monaco;
-    if (monaco?.editor) {
-      // ✅ Try to get the active editor instance
-      const activeEditor = monaco.editor.getEditors
-        ? monaco.editor.getEditors()[0]
-        : monaco.editor.getModels
-        ? monaco.editor.getModels()[0]
-        : null;
-
-      if (activeEditor) {
-        // If it's an editor instance
-        if (typeof activeEditor.getValue === "function") {
-          return activeEditor.getValue();
-        }
-
-        // If it's a model object
-        if (typeof activeEditor.getValue === "function") {
-          return activeEditor.getValue();
-        }
-      }
-    }
-
-    // ---- Fallback: try textarea for some LeetCode setups ----
-    const textarea = document.querySelector(
-      '.view-lines textarea, textarea.inputarea'
-    ) as HTMLTextAreaElement;
-    if (textarea && textarea.value) return textarea.value;
-
-    // ---- Fallback: scan for .view-lines text ----
-    const lines = document.querySelectorAll(".view-lines span");
-    if (lines.length > 0) {
-      return Array.from(lines)
-        .map((el) => (el.textContent || "").trim())
-        .join("\n");
-    }
-  } catch (err) {
-    console.error("❌ Failed to extract code:", err);
-  }
-
-  return "";
-}
-
-window.addEventListener("leetcode-verdict", (event: any) => {
-  const detail = event.detail;
-  const code = getCurrentCode();
-
-  chrome.runtime.sendMessage({
-    type: "VERDICT",
-    source: detail.source,
-    verdict: detail.verdict,
-    attempts: detail.attempts,
-    raw: detail.data,
-    code, // 💡 Code content captured here
-  });
-
-  console.log("📤 Sent VERDICT with code:", code.slice(0, 100) + "...");
-}); 
+ 
 

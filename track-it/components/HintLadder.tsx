@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { API_BASE_URL } from "~lib/api"
+import { fetchLiveContext } from "~lib/liveContext"
 import { Lightbulb, Lock, ChevronDown, ChevronRight, Loader2, AlertCircle, RefreshCw } from "lucide-react"
 
 export type HintProblem = {
@@ -35,17 +36,6 @@ const LEVEL_BLURB: Record<string, string> = {
   nudge: "A guiding question, no spoilers",
   approach: "The idea, technique and complexity",
   pseudocode: "Step-by-step plan, no real code"
-}
-
-// Ask the LeetCode tab for the latest problem text and code, so a hint sees current work.
-async function fetchLiveContext(): Promise<Partial<HintProblem> | null> {
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-    if (!tab?.id || !tab.url?.startsWith("https://leetcode.com/problems/")) return null
-    return await chrome.tabs.sendMessage(tab.id, { type: "GET_PROBLEM_CONTEXT" })
-  } catch {
-    return null
-  }
 }
 
 async function readError(res: Response) {
