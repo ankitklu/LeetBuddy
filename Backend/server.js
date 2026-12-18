@@ -11,6 +11,7 @@ const hintRoutes = require("./routes/hintRoutes");
 const assistantRoutes = require("./routes/assistantRoutes");
 const explainRoutes = require("./routes/explainRoutes");
 const complexityRoutes = require("./routes/complexityRoutes");
+const coachRoutes = require("./routes/coachRoutes");
 const { initializeReminderScheduler } = require("./services/reminderScheduler");
 const { scheduleMonthlyDigest } = require("./services/monthlyDigestScheduler");
 
@@ -38,6 +39,7 @@ app.use("/api/hints", hintRoutes);
 app.use("/api/ai-assistant", assistantRoutes);
 app.use("/api/explain-failure", explainRoutes)
 app.use("/api/analyze-complexity", complexityRoutes);
+app.use("/api/coach", coachRoutes);
 
 if (process.env.ENABLE_SCHEDULERS !== "false") {
   try {

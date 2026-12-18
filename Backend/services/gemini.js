@@ -42,6 +42,55 @@ async function generateJson(prompt, responseSchema) {
   return text;
 }
 
+// One generateContent call with tools (function calling). Returns the model's content
+// ({ role: "model", parts }) untouched, so it can go back into the history exactly as received:
+// newer models attach a thoughtSignature to function calls that must be returned as-is.
+async function generateContent({ contents, systemInstruction, tools, toolConfig, temperature = 0.3, signal }) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    const err = new Error("GEMINI_API_KEY is not configured");
+    err.code = "NO_API_KEY";
+    throw err;
+  }
+  const body = { contents, generationConfig: { temperature } };
+  if (systemInstruction) body.systemInstruction = { parts: [{ text: systemInstruction }] };
+  if (tools) body.tools = tools;
+  if (toolConfig) body.toolConfig = toolConfig;
+
+  const res = await fetch(process.env.GEMINI_URL || DEFAULT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify(body),
+    signal: withTimeout(signal, 45000)
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = new Error(json?.error?.message || `Gemini request failed (${res.status})`);
+    err.code = "UPSTREAM";
+    throw err;
+  }
+  const candidate = json?.candidates?.[0];
+  if (!candidate?.content?.parts?.length) {
+    const err = new Error(`Gemini returned no content (${candidate?.finishReason || "unknown"})`);
+    err.code = "UPSTREAM";
+    throw err;
+  }
+  return { ...candidate.content, role: "model" };
+}
+
+// Combines a caller's AbortSignal with a timeout (AbortSignal.any needs Node 20.3+).
+function withTimeout(signal, ms) {
+  const timeout = AbortSignal.timeout(ms);
+  if (!signal) return timeout;
+  if (typeof AbortSignal.any === "function") return AbortSignal.any([signal, timeout]);
+  const controller = new AbortController();
+  for (const s of [signal, timeout]) {
+    if (s.aborted) controller.abort(s.reason);
+    else s.addEventListener("abort", () => controller.abort(s.reason), { once: true });
+  }
+  return controller.signal;
+}
+
 // Streaming URL: GEMINI_STREAM_URL, or GEMINI_URL with :generateContent swapped for :streamGenerateContent.
 function streamUrl() {
   if (process.env.GEMINI_STREAM_URL) return process.env.GEMINI_STREAM_URL;
@@ -107,4 +156,4 @@ async function* streamText(contents, { signal } = {}) {
   }
 }
 
-module.exports = { generateJson, streamText, textFromEvent, streamUrl };
+module.exports = { generateContent, generateJson, streamText, textFromEvent, streamUrl };

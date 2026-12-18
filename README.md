@@ -68,6 +68,24 @@ When a submission is **Accepted**, the side panel analyses the accepted code and
 
 A broken answer is retried once, then rejected. The claim is then evaluated at the largest input and compared with LeetCode's reported runtime: **matches**, **claim too slow** (e.g. O(n²) at n = 10^5 couldn't finish in 45 ms) or **slower than claim** (hidden costs). The time, space, reason and check are saved with the submission and shown in Stats.
 
+## Coach
+
+The **Coach** tab answers questions about your own practice, like "What am I weakest at?" or "Plan my next week", using real numbers. It is a small agent built on Gemini function calling (`POST /api/coach/stream`):
+
+1. The model gets the question and seven read-only **tools**:
+   - `get_stats`, `get_heatmap` and `get_sessions` run the same queries as `/stats`, `/heatmap` and `/sessions` (shared in `services/practiceData.js`)
+   - `get_topic_breakdown`: attempts, time, hint use and score per topic
+   - `get_recent_submissions`
+   - `get_leetcode_profile`: your public LeetCode numbers
+   - `get_goals`
+2. When it calls tools, the server runs them, often several at once, and sends the results back. This repeats for up to 6 rounds; the last round must answer in text.
+3. The answer streams to the panel along with a live trace of each tool call.
+
+Guardrails:
+- The username comes from the request, never from the model, so a tool can't read someone else's data.
+- Every tool argument is validated and clamped, and tool errors go back to the model as data.
+- A **facts check** compares each number in the answer with the numbers the tools returned and flags any it can't find. Small counts, dates and Big-O are skipped.
+
 ## License
 
 Copyright (c) 2026 Ankit Mishra. All rights reserved.
