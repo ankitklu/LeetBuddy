@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react"
 import { API_BASE_URL } from "~lib/api"
 import HintLadder, { type HintProblem } from "~components/HintLadder"
+import SimilarProblems from "~components/SimilarProblems"
 import { Send, Copy, Check, Sparkles, Brain, Zap, Code, MessageSquare, Loader2, Square } from "lucide-react"
 import { readSSE } from "~lib/sse"
 import { formatMessage } from "~lib/format"
@@ -212,6 +213,8 @@ export default function AITab({ description, code, username, problem }: AITabPro
           <span className="text-xs text-purple-300">Learning Mode</span>
         </div>
       </div>
+
+      <SimilarProblems username={username} slug={problem?.slug || ""} title={problem?.title || ""} />
 
       <HintLadder username={username} problem={problem} />
 

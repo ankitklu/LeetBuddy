@@ -11,6 +11,8 @@ const hintRoutes = require("./routes/hintRoutes");
 const assistantRoutes = require("./routes/assistantRoutes");
 const explainRoutes = require("./routes/explainRoutes");
 const complexityRoutes = require("./routes/complexityRoutes");
+const similarRoutes = require("./routes/similarRoutes");
+const { ensureVectorIndex } = require("./services/vectorStore");
 const coachRoutes = require("./routes/coachRoutes");
 const { initializeReminderScheduler } = require("./services/reminderScheduler");
 const { scheduleMonthlyDigest } = require("./services/monthlyDigestScheduler");
@@ -27,7 +29,10 @@ if (!MONGO_URI) {
 }
 
 mongoose.connect(MONGO_URI)
-.then(() => console.log("......MongoDB connected........."))
+.then(() => {
+  console.log("......MongoDB connected.........")
+  ensureVectorIndex()
+})
 .catch((err) => console.error("MongoDB connection error:", err))
 
 app.use("/api/sessions", sessionRoutes)
@@ -39,6 +44,7 @@ app.use("/api/hints", hintRoutes);
 app.use("/api/ai-assistant", assistantRoutes);
 app.use("/api/explain-failure", explainRoutes)
 app.use("/api/analyze-complexity", complexityRoutes);
+app.use("/api/similar", similarRoutes);
 app.use("/api/coach", coachRoutes);
 
 if (process.env.ENABLE_SCHEDULERS !== "false") {
