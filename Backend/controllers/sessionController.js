@@ -1,4 +1,5 @@
 const Session = require("../models/Session");
+const { sessionStats } = require("../services/practiceData");
 const User = require("../models/User");
 const { sendSessionSummaryEmail } = require("../services/emailService");
 
@@ -290,40 +291,7 @@ const deleteSession = async (req, res) => {
 const getSessionStats = async (req, res) => {
   try {
     const { username } = req.params;
-    
-    const stats = await Session.aggregate([
-      { $match: { username } },
-      {
-        $group: {
-          _id: null,
-          totalSessions: { $sum: 1 },
-          completedSessions: {
-            $sum: {
-              $cond: [
-                { $eq: ["$completedQuestions", { $size: "$questions" }] },
-                1,
-                0
-              ]
-            }
-          },
-          totalQuestionsAttempted: { $sum: { $size: "$questions" } },
-          totalQuestionsCompleted: { $sum: "$completedQuestions" },
-          totalTimeSpent: { $sum: "$totalTimeSpent" },
-          avgTimePerSession: { $avg: "$totalTimeSpent" }
-        }
-      }
-    ]);
-
-    const result = stats[0] || {
-      totalSessions: 0,
-      completedSessions: 0,
-      totalQuestionsAttempted: 0,
-      totalQuestionsCompleted: 0,
-      totalTimeSpent: 0,
-      avgTimePerSession: 0
-    };
-
-    res.json(result);
+    res.json(await sessionStats(username));
   } catch (error) {
     console.error("Error fetching session stats:", error);
     res.status(500).json({ error: "Internal server error" });

@@ -1,4 +1,5 @@
 const Submission = require("../models/Submission");
+const { submissionStats, heatmapBuckets } = require("../services/practiceData");
 const HintUsage = require("../models/HintUsage");
 const { computeScore, isValidSlug } = require("../services/hintLadder");
 
@@ -95,38 +96,7 @@ const getSubmissionStats = async (req, res) => {
   try {
     const { username } = req.params;
     const { month } = req.query;
-
-    const matchFilter = { username };
-    if (month) {
-      matchFilter.month = month;
-    }
-
-    const stats = await Submission.aggregate([
-      { $match: matchFilter },
-      {
-        $group: {
-          _id: null,
-          totalSubmissions: { $sum: 1 },
-          totalTime: { $sum: "$timeSpent" },
-          avgTime: { $avg: "$timeSpent" },
-          avgAttempts: { $avg: "$attempts" },
-          allTopics: { $push: "$topics" }
-        }
-      }
-    ]);
-
-    // Flatten topics and count
-    const topicCounts = {};
-    if (stats[0]?.allTopics) {
-      stats[0].allTopics.flat().forEach(topic => {
-        topicCounts[topic] = (topicCounts[topic] || 0) + 1;
-      });
-    }
-
-    res.json({
-      ...stats[0],
-      topicCounts
-    });
+    res.json(await submissionStats(username, { month }));
   } catch (error) {
     console.error("Error fetching stats:", error);
     res.status(500).json({ error: "Internal server error" });
@@ -174,30 +144,7 @@ const getHeatmapData = async (req, res) => {
       rangeEnd = new Date(targetYear + 1, 0, 1);
     }
 
-    const buckets = await Submission.aggregate([
-      {
-        $match: {
-          username,
-          submittedAt: { $gte: rangeStart, $lt: rangeEnd }
-        }
-      },
-      {
-        $group: {
-          _id: {
-            $dateToString: { format: "%Y-%m-%d", date: "$submittedAt" }
-          },
-          count: { $sum: 1 }
-        }
-      },
-      { $sort: { _id: 1 } }
-    ]);
-
-    res.json(
-      buckets.map((bucket) => ({
-        date: bucket._id,
-        count: bucket.count
-      }))
-    );
+    res.json(await heatmapBuckets(username, rangeStart, rangeEnd));
   } catch (error) {
     console.error("Error fetching heatmap data:", error);
     res.status(500).json({ error: "Internal server error" });
