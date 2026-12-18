@@ -1,4 +1,4 @@
-import { BarChart2, Bell, BookOpen, User, Sparkles, Trophy, Clock, CheckCircle, Target, Code } from "lucide-react"
+import { BarChart2, Bell, BookOpen, User, Sparkles, GraduationCap, Trophy, Clock, CheckCircle, Target, Code } from "lucide-react"
 import { API_BASE_URL } from "~lib/api"
 import { useEffect, useState } from "react"
 import "./style.css"
@@ -11,6 +11,7 @@ import OnboardingOverlay from "./components/OnboardingOverlay"
 import Stopwatch from "~components/Stopwatch"
 import CelebrationOverlay from "~components/CelebrationOverlay"
 import StatsTab from "~components/StatsTab"
+import CoachTab from "~components/CoachTab"
 import FailureExplainer, { type FailedRun, EXPLAINABLE_VERDICTS } from "~components/FailureExplainer"
 import ComplexityCard, { type ComplexityState, type RunStats } from "~components/ComplexityCard"
 import { fetchLiveContext } from "~lib/liveContext"
@@ -29,7 +30,7 @@ function IndexSidePanel() {
   const [attempts, setAttempts] = useState(0)
   const [leetcodeUser, setLeetCodeUser] = useState<LeetCodeUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<"profile" | "stats" | "practice" | "reminders" | "ai">("profile")
+  const [activeTab, setActiveTab] = useState<"profile" | "stats" | "practice" | "reminders" | "ai" | "coach">("profile")
   const [prev, setPrev] = useState("")
   const [timerStart, setTimerStart] = useState<Date | null>(null)
   const [elapsed, setElapsed] = useState<number>(0)
@@ -442,7 +443,8 @@ const handleStoreSubmission = async (data: {
               { id: "stats", label: "Stats", icon: <BarChart2 size={18} /> },
               { id: "practice", label: "Practice Sessions", icon: <BookOpen size={18} /> },
               { id: "reminders", label: "Reminders", icon: <Bell size={18} /> },
-              { id: "ai", label: "AI", icon: <Sparkles size={18} /> }
+              { id: "ai", label: "AI", icon: <Sparkles size={18} /> },
+              { id: "coach", label: "Coach", icon: <GraduationCap size={18} /> }
             ].map((item: any, index) => (
               <button
                 key={item.id}
@@ -576,6 +578,12 @@ const handleStoreSubmission = async (data: {
               {activeTab === "reminders" && (
                 <div className="animate-fade-in">
                   <SessionTab />
+                </div>
+              )}
+
+              {activeTab === "coach" && (
+                <div className="animate-fade-in">
+                  <CoachTab username={leetcodeUser.username} />
                 </div>
               )}
 

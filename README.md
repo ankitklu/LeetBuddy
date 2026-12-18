@@ -76,6 +76,24 @@ In the AI tab, **Have I solved something like this?** searches your own accepted
 2. **Vector search.** On **MongoDB Atlas**, the server creates the `solved_vector_index` Vector Search index at startup (cosine, filtered by username) and uses `$vectorSearch`. On a local MongoDB, which has no vector search, it loads your vectors and ranks them by cosine similarity in Node. The card says which mode was used.
 3. **RAG.** The top 3 matches above `SIMILAR_MIN_SCORE` go into the prompt, together with what you actually did: the techniques detected in your code, your complexity and an excerpt of your accepted code. Gemini marks each one related or not and writes one line per match. The server rejects any answer that names a problem that wasn't retrieved, includes code, or writes more than one line per field. If the answer is rejected twice, the card shows the matches without the explanation.
 
+## Coach
+
+The **Coach** tab answers questions about your own practice, like "What am I weakest at?" or "Plan my next week", using real numbers. It is a small agent built on Gemini function calling (`POST /api/coach/stream`):
+
+1. The model gets the question and seven read-only **tools**:
+   - `get_stats`, `get_heatmap` and `get_sessions` run the same queries as `/stats`, `/heatmap` and `/sessions` (shared in `services/practiceData.js`)
+   - `get_topic_breakdown`: attempts, time, hint use and score per topic
+   - `get_recent_submissions`
+   - `get_leetcode_profile`: your public LeetCode numbers
+   - `get_goals`
+2. When it calls tools, the server runs them, often several at once, and sends the results back. This repeats for up to 6 rounds; the last round must answer in text.
+3. The answer streams to the panel along with a live trace of each tool call.
+
+Guardrails:
+- The username comes from the request, never from the model, so a tool can't read someone else's data.
+- Every tool argument is validated and clamped, and tool errors go back to the model as data.
+- A **facts check** compares each number in the answer with the numbers the tools returned and flags any it can't find. Small counts, dates and Big-O are skipped.
+
 ## License
 
 Copyright (c) 2026 Ankit Mishra. All rights reserved.
