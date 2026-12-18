@@ -68,6 +68,14 @@ When a submission is **Accepted**, the side panel analyses the accepted code and
 
 A broken answer is retried once, then rejected. The claim is then evaluated at the largest input and compared with LeetCode's reported runtime: **matches**, **claim too slow** (e.g. O(n²) at n = 10^5 couldn't finish in 45 ms) or **slower than claim** (hidden costs). The time, space, reason and check are saved with the submission and shown in Stats.
 
+## Solved this pattern before?
+
+In the AI tab, **Have I solved something like this?** searches your own accepted solutions for problems like the one you have open: "This is like Two Sum II, which you solved with two pointers." It's free and only runs when you click it.
+
+1. **Embeddings.** Each accepted submission is indexed in the `solvedproblems` collection. The problem's statement and LeetCode tags are fetched by slug and embedded with Gemini (`gemini-embedding-2`, 768 numbers). The problem text and its vector are cached once per problem in `probleminfos`. Past solves are indexed gradually: each search first embeds up to 20 of them.
+2. **Vector search.** On **MongoDB Atlas**, the server creates the `solved_vector_index` Vector Search index at startup (cosine, filtered by username) and uses `$vectorSearch`. On a local MongoDB, which has no vector search, it loads your vectors and ranks them by cosine similarity in Node. The card says which mode was used.
+3. **RAG.** The top 3 matches above `SIMILAR_MIN_SCORE` go into the prompt, together with what you actually did: the techniques detected in your code, your complexity and an excerpt of your accepted code. Gemini marks each one related or not and writes one line per match. The server rejects any answer that names a problem that wasn't retrieved, includes code, or writes more than one line per field. If the answer is rejected twice, the card shows the matches without the explanation.
+
 ## License
 
 Copyright (c) 2026 Ankit Mishra. All rights reserved.

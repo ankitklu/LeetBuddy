@@ -1,6 +1,7 @@
 const Submission = require("../models/Submission");
 const HintUsage = require("../models/HintUsage");
 const { computeScore, isValidSlug } = require("../services/hintLadder");
+const { indexSubmission } = require("../services/similarProblems");
 
 const optionalNumber = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? undefined : Number(v));
 const CHECK_STATUSES = ["consistent", "claim_too_slow", "slower_than_claim", "unchecked"];
@@ -62,6 +63,8 @@ const createSubmission = async (req, res) => {
     });
 
     await submission.save();
+    // Add it to the "solved this pattern before" search in the background; never blocks saving.
+    indexSubmission(submission).catch((err) => console.warn(`Could not index submission: ${err.message}`));
     console.log("Submission created:", submission);
     res.status(201).json(submission);
   } catch (error) {
