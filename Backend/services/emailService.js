@@ -2,6 +2,35 @@ const nodemailer = require("nodemailer");
 
 const QUICK_CHART_URL = "https://quickchart.io/chart";
 
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// "Watch out for" block built from the mistake profile. Empty when there's too little history.
+function mistakeSectionHtml(profile, { title = "Watch out for" } = {}) {
+  if (!profile?.ready || !profile.headline) return "";
+  const bars = (profile.categories || [])
+    .filter((c) => c.category !== "other")
+    .slice(0, 3)
+    .map(
+      (c) => `
+        <div style="margin:6px 0;font-size:13px;color:#374151;">
+          <span style="display:inline-block;width:150px;">${escapeHtml(c.label)}</span>
+          <span style="display:inline-block;height:8px;width:${Math.max(4, c.share * 2)}px;background:#f97316;border-radius:4px;vertical-align:middle;"></span>
+          <span style="color:#6b7280;margin-left:6px;">${c.share}%</span>
+        </div>`
+    )
+    .join("");
+  const tips = (profile.tips || []).map((t) => `<li style="margin:4px 0;">${escapeHtml(t)}</li>`).join("");
+  return `
+    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:20px;margin:16px 0;text-align:left;">
+      <h3 style="margin:0 0 8px 0;font-size:16px;color:#9a3412;">⚠️ ${escapeHtml(title)}</h3>
+      <p style="margin:0 0 10px 0;color:#7c2d12;font-size:14px;"><strong>${escapeHtml(profile.headline)}</strong>
+        <span style="color:#9a3412;">(from your last ${profile.total} failed submits)</span></p>
+      ${bars}
+      ${tips ? `<p style="margin:12px 0 4px 0;font-size:13px;color:#7c2d12;">Before your next submit:</p><ul style="margin:0;padding-left:18px;color:#7c2d12;font-size:13px;">${tips}</ul>` : ""}
+    </div>`;
+}
+
 function createTransporter() {
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
     console.warn("Email credentials missing. Emails will be skipped.");
@@ -325,6 +354,8 @@ function buildMonthlyDigestHtml(user, summary, chartUrl) {
           <h3 style="margin:16px 0 8px;font-size:18px;">Top Focus Areas</h3>
           <div>${topicTags || "<p style='color:#6b7280;'>Not enough data yet.</p>"}</div>
 
+          ${mistakeSectionHtml(summary.mistakes, { title: "Your mistakes this month" })}
+
           <div style="margin:24px 0;padding:16px;background:#ecfccb;border-radius:12px;border:1px solid #d9f99d;">
             <strong style="display:block;color:#3f6212;">Peak Flow Day</strong>
             <p style="margin:4px 0 0;color:#4d7c0f;">${summary.bestDay.date} — ${
@@ -419,6 +450,7 @@ async function sendMonthlyDigestEmail(user, summary) {
 module.exports = {
   sendEmail,
   sendSessionSummaryEmail,
-  sendMonthlyDigestEmail
+  sendMonthlyDigestEmail,
+  mistakeSectionHtml
 };
 

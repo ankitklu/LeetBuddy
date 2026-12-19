@@ -80,12 +80,13 @@ In the AI tab, **Have I solved something like this?** searches your own accepted
 
 The **Coach** tab answers questions about your own practice, like "What am I weakest at?" or "Plan my next week", using real numbers. It is a small agent built on Gemini function calling (`POST /api/coach/stream`):
 
-1. The model gets the question and seven read-only **tools**:
+1. The model gets the question and eight read-only **tools**:
    - `get_stats`, `get_heatmap` and `get_sessions` run the same queries as `/stats`, `/heatmap` and `/sessions` (shared in `services/practiceData.js`)
    - `get_topic_breakdown`: attempts, time, hint use and score per topic
    - `get_recent_submissions`
    - `get_leetcode_profile`: your public LeetCode numbers
    - `get_goals`
+   - `get_mistake_profile`: why your submissions fail (see Mistake memory)
 2. When it calls tools, the server runs them, often several at once, and sends the results back. This repeats for up to 6 rounds; the last round must answer in text.
 3. The answer streams to the panel along with a live trace of each tool call.
 
@@ -93,6 +94,25 @@ Guardrails:
 - The username comes from the request, never from the model, so a tool can't read someone else's data.
 - Every tool argument is validated and clamped, and tool errors go back to the model as data.
 - A **facts check** compares each number in the answer with the numbers the tools returned and flags any it can't find. Small counts, dates and Big-O are skipped.
+
+## Mistake memory
+
+Every failed **Submit** (Wrong Answer, Time Limit Exceeded, Runtime Error, Memory Limit Exceeded) is classified in the background and saved, so over time you get a profile like "40% of your failed submits are missed edge cases on empty input". Failed **Run**s don't count, since they're often half-written code.
+
+1. **Classification** (`POST /api/mistakes`). Gemini returns JSON with a fixed schema:
+   - a **category**: off-by-one, edge case, overflow, wrong algorithm, too slow, wrong data structure, misread problem, logic error, runtime error, or other;
+   - a **trigger**, the kind of input that broke the code: empty input, a single element, duplicates, negative numbers, zeros, large numbers, large inputs, sorted input, or none;
+   - a one-sentence **reason**.
+2. **Checking the label.** The category must fit the verdict (a Wrong Answer can't be "too slow"). The reason can't contain code. The trigger is checked against the real failing input: if the model says "empty input" but the input has no empty list or string, it is filed as "none". A broken answer is retried once; if it fails again, a category is taken from the verdict alone.
+3. **Memory.** Mistakes are stored in the `mistakes` collection, one per user, problem and code (resubmitting the same code doesn't count twice, and makes no second AI call). If you click **Explain why it failed**, the explainer's category replaces the background one. Each mistake is tagged with the problem's LeetCode topics.
+4. **Profile** (`GET /api/mistakes/:username/profile?days=90`). The server counts categories, triggers and topics and writes the headline itself, so every percentage is a real count. A profile needs at least 5 failed submits. Trend arrows compare the last 30 days with the rest of the range.
+
+Where it's used:
+- **Stats tab:** the profile card, with tips for your next submit.
+- **Failure card:** "Filed as Edge case on empty input. That's your 4th edge case."
+- **Hints:** new hints get your top mistakes and add a short warning when one fits the problem.
+- **Reminder and monthly emails:** a "Watch out for" box with your headline and tips.
+- **Coach:** the `get_mistake_profile` tool.
 
 ## License
 

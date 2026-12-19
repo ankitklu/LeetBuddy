@@ -83,7 +83,7 @@ function schemaFor(level) {
 const truncate = (text, max) =>
   !text ? "" : text.length > max ? `${text.slice(0, max)}\n...[truncated]` : text;
 
-function buildPrompt({ level, title, description, code, previousHints = [] }) {
+function buildPrompt({ level, title, description, code, previousHints = [], mistakeNote = "" }) {
   const spec = LEVELS[level];
   const previous = previousHints.length
     ? previousHints
@@ -114,7 +114,11 @@ ${truncate(code, 4000) || "(no code yet)"}
 
 Hints already given:
 ${previous}
-
+${mistakeNote ? `
+Student's mistake history:
+${mistakeNote}
+If one of these mistakes is likely on this problem, end the hint with one short warning about it (e.g. "Watch the empty input here."). If none fits this problem, ignore this section.
+` : ""}
 Respond with JSON only, matching the schema.`;
 }
 

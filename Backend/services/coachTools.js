@@ -9,6 +9,7 @@ const Session = require("../models/Session");
 const User = require("../models/User");
 const { submissionStats, heatmapBuckets, sessionStats } = require("./practiceData");
 const { getComprehensiveUserStats } = require("./leetcodeAPI");
+const mistakeStore = require("./mistakeStore");
 
 const MAX_RESULT_CHARS = 6000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -258,7 +259,36 @@ const getGoals = {
   }
 };
 
-const TOOLS = [getStats, getTopicBreakdown, getHeatmap, getSessions, getRecentSubmissions, getLeetCodeProfile, getGoals];
+const getMistakes = {
+  declaration: {
+    name: "get_mistake_profile",
+    description:
+      "Why the user's submissions fail: each failed submit is classified (off-by-one, edge case, overflow, too slow...) with the kind of input that broke it. Returns counts and percentages per category and trigger, the topics where failures happen, trends, and the 5 latest mistakes. Use for weaknesses and for what to watch out for.",
+    parameters: {
+      type: "OBJECT",
+      properties: { days: { type: "INTEGER", description: "How many days back, 7-365. Default 90." } }
+    }
+  },
+  async run(username, args) {
+    const days = intArg(args.days, { min: 7, max: 365, fallback: 90 });
+    const p = await mistakeStore.getProfile(username, { days });
+    return {
+      days: p.days,
+      failedSubmits: p.total,
+      enoughData: p.ready,
+      headline: p.headline || null,
+      categories: p.categories.map(({ label, count, share, trend }) => ({ label, count, percent: share, ...(trend ? { trend } : {}) })),
+      triggers: p.triggers.map(({ label, count, share }) => ({ label, count, percent: share })),
+      topics: p.topics,
+      recent: p.recent.map(({ title, categoryLabel, triggerLabel, reason, failedAt }) => ({
+        problem: title, mistake: categoryLabel, trigger: triggerLabel || undefined, reason: reason || undefined,
+        date: new Date(failedAt).toISOString().slice(0, 10)
+      }))
+    };
+  }
+};
+
+const TOOLS = [getStats, getTopicBreakdown, getHeatmap, getSessions, getRecentSubmissions, getLeetCodeProfile, getGoals, getMistakes];
 const BY_NAME = new Map(TOOLS.map((t) => [t.declaration.name, t]));
 
 // Runs one tool call from the model. Never throws: errors go back to the model as data.

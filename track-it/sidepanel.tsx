@@ -13,6 +13,7 @@ import CelebrationOverlay from "~components/CelebrationOverlay"
 import StatsTab from "~components/StatsTab"
 import CoachTab from "~components/CoachTab"
 import FailureExplainer, { type FailedRun, EXPLAINABLE_VERDICTS } from "~components/FailureExplainer"
+import { recordMistake, type FiledMistake } from "~lib/mistakes"
 import ComplexityCard, { type ComplexityState, type RunStats } from "~components/ComplexityCard"
 import { fetchLiveContext } from "~lib/liveContext"
 
@@ -23,6 +24,8 @@ function IndexSidePanel() {
   const [aiContext, setAiContext] = useState<{ description: string; code: string }>({ description: "", code: "" })
   const [problemSlug, setProblemSlug] = useState("")
   const [failedRun, setFailedRun] = useState<FailedRun | null>(null)
+  // How the current failed submit was filed in the mistake profile.
+  const [filedMistake, setFiledMistake] = useState<{ run: FailedRun; filed: FiledMistake } | null>(null)
   const [complexity, setComplexity] = useState<ComplexityState | null>(null)
   const [buttonClicked, setButtonClicked] = useState<string | null>(null)
   const [title, setTitle] = useState("")
@@ -59,6 +62,23 @@ function IndexSidePanel() {
       setFrozenElapsed(elapsed)
     }
   }, [timerStopped])
+
+  // Mistake memory: every failed Submit (not Run) is classified in the background and filed.
+  // An effect, not the message listener, so it always sees the current username.
+  useEffect(() => {
+    const username = leetcodeUser?.username
+    if (!failedRun || failedRun.source !== "submit" || !username) return
+    let cancelled = false
+    const run = failedRun
+    recordMistake(username, run)
+      .then((filed) => {
+        if (!cancelled && filed) setFiledMistake({ run, filed })
+      })
+      .catch((err) => console.warn("Could not file this mistake:", err.message))
+    return () => {
+      cancelled = true
+    }
+  }, [failedRun, leetcodeUser?.username])
 
   useEffect(() => {
     const initializeUser = async () => {
@@ -530,7 +550,13 @@ const handleStoreSubmission = async (data: {
 
                   {failedRun && (
                     <div className="mt-4">
-                      <FailureExplainer failure={failedRun} onDismiss={() => setFailedRun(null)} />
+                      <FailureExplainer
+                        failure={failedRun}
+                        onDismiss={() => setFailedRun(null)}
+                        username={leetcodeUser?.username}
+                        filed={filedMistake?.run === failedRun ? filedMistake.filed : null}
+                        onFiled={(filed) => setFiledMistake({ run: failedRun, filed })}
+                      />
                     </div>
                   )}
 
