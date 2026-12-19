@@ -1,6 +1,8 @@
 const cron = require('node-cron');
 const nodemailer = require('nodemailer');
 const User = require('../models/User');
+const { mistakeSectionHtml } = require('./emailService');
+const { getProfile } = require('./mistakeStore');
 
 // Configure email transporter with better connection settings
 function createEmailTransporter() {
@@ -25,7 +27,7 @@ function createEmailTransporter() {
 const transporter = createEmailTransporter();
 
 // Practice reminder email template
-function generateReminderEmail(user) {
+function generateReminderEmail(user, mistakeProfile = null) {
   const { dailyQuestions, focusTopics } = user.preferences.goals;
   
   return `
@@ -97,6 +99,8 @@ function generateReminderEmail(user) {
               </div>
             </div>
           ` : ''}
+
+          ${mistakeSectionHtml(mistakeProfile)}
 
           <a href="https://leetcode.com/problemset/" style="
             display: inline-block;
@@ -172,7 +176,7 @@ async function sendReminderEmail(user) {
     from: process.env.EMAIL_USER,
     to: user.email,
     subject: `🔥 Daily Practice Reminder - ${user.streak.current} Day Streak!`,
-    html: generateReminderEmail(user)
+    html: generateReminderEmail(user, await getProfile(user.username).catch(() => null))
   };
 
   // Retry logic - try up to 2 times for reminders
@@ -305,5 +309,6 @@ async function sendWeeklyReports() {
 module.exports = {
   initializeReminderScheduler,
   checkAndSendReminders,
-  sendReminderEmail
+  sendReminderEmail,
+  generateReminderEmail
 };

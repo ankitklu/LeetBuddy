@@ -10,6 +10,8 @@ const {
   buildPrompt,
   parseHintResponse
 } = require("../services/hintLadder");
+const { hintNote } = require("../services/mistakeMemory");
+const mistakeStore = require("../services/mistakeStore");
 
 const MAX_ATTEMPTS = 2; // one retry when the model breaks the rules for a level
 
@@ -66,7 +68,13 @@ const requestHint = async (req, res) => {
       return res.status(400).json({ error: "Problem description is required for a new hint" });
     }
 
-    const prompt = buildPrompt({ level, title, description, code, previousHints: existing?.revealed || [] });
+    // Tune the hint to the student's own mistake profile when there is enough history.
+    const profile = await mistakeStore.getProfile(username).catch((err) => {
+      console.warn(`Mistake profile unavailable for hints: ${err.message}`);
+      return null;
+    });
+    const mistakeNote = hintNote(profile);
+    const prompt = buildPrompt({ level, title, description, code, previousHints: existing?.revealed || [], mistakeNote });
     let hint = null;
     let lastError = "";
     for (let attempt = 1; attempt <= MAX_ATTEMPTS && !hint; attempt++) {
@@ -98,7 +106,13 @@ const requestHint = async (req, res) => {
     if (!usage) usage = await HintUsage.findOne({ username, problemSlug: slug }).lean();
 
     const stored = usage.revealed.find((h) => h.level === level);
-    res.status(201).json({ level, hint: stored, cached: false, ...toState(usage) });
+    res.status(201).json({
+      level,
+      hint: stored,
+      cached: false,
+      ...(mistakeNote ? { personalizedFor: profile.headline } : {}),
+      ...toState(usage)
+    });
   } catch (error) {
     if (error.code === "NO_API_KEY") {
       return res.status(503).json({ error: "AI hints are not configured on the server (GEMINI_API_KEY missing)" });

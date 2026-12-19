@@ -14,6 +14,7 @@ const complexityRoutes = require("./routes/complexityRoutes");
 const similarRoutes = require("./routes/similarRoutes");
 const { ensureVectorIndex } = require("./services/vectorStore");
 const coachRoutes = require("./routes/coachRoutes");
+const mistakeRoutes = require("./routes/mistakeRoutes");
 const { initializeReminderScheduler } = require("./services/reminderScheduler");
 const { scheduleMonthlyDigest } = require("./services/monthlyDigestScheduler");
 
@@ -46,6 +47,7 @@ app.use("/api/explain-failure", explainRoutes)
 app.use("/api/analyze-complexity", complexityRoutes);
 app.use("/api/similar", similarRoutes);
 app.use("/api/coach", coachRoutes);
+app.use("/api/mistakes", mistakeRoutes);
 
 if (process.env.ENABLE_SCHEDULERS !== "false") {
   try {

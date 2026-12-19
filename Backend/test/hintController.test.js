@@ -4,10 +4,12 @@ const assert = require("node:assert/strict");
 
 const HintUsage = require("../models/HintUsage");
 const gemini = require("../services/gemini");
+const mistakeStore = require("../services/mistakeStore");
 const { getHints, requestHint } = require("../controllers/hintController");
 
 // In-memory stand-in for the HintUsage collection.
-function useFakeStore() {
+function useFakeStore({ profile = { ready: false } } = {}) {
+  mistakeStore.getProfile = async () => profile;
   const docs = new Map();
   const key = (q) => `${q.username}/${q.problemSlug}`;
   const clone = (d) => (d ? structuredClone(d) : null);
@@ -131,4 +133,35 @@ test("lost race on the same level returns the stored hint without double charge"
   assert.equal(r.status, 201);
   assert.equal(r.body.score, 90);
   assert.equal(docs.get("alice/two-sum").revealed.length, 1);
+});
+
+test("a new hint is tuned to the mistake profile when there is enough history", async () => {
+  useFakeStore({
+    profile: {
+      ready: true,
+      headline: "40% of your failed submits are missed edge cases on empty input.",
+      top: { category: "edge_case", trigger: "empty_input" },
+      categories: [{ category: "edge_case", share: 40 }, { category: "other", share: 30 }]
+    }
+  });
+  let prompt;
+  gemini.generateJson = async (p) => { prompt = p; return '{"title":"t","body":"b. Watch the empty input here."}'; };
+  const r = await call(requestHint, { body: { ...base, level: 1 } });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.personalizedFor, "40% of your failed submits are missed edge cases on empty input.");
+  assert.match(prompt, /Student's mistake history:\nFrom this student's past failed submits, their common mistakes are: bugs on empty input, missed edge cases \(40%\)\./);
+});
+
+test("hints work without a profile, and when the profile fails to load", async () => {
+  useFakeStore();
+  let prompt;
+  gemini.generateJson = async (p) => { prompt = p; return '{"title":"t","body":"b"}'; };
+  let r = await call(requestHint, { body: { ...base, level: 1 } });
+  assert.equal(r.body.personalizedFor, undefined);
+  assert.doesNotMatch(prompt, /mistake history/);
+
+  useFakeStore();
+  mistakeStore.getProfile = async () => { throw new Error("db down"); };
+  r = await call(requestHint, { body: { ...base, level: 1 } });
+  assert.equal(r.status, 201);
 });

@@ -2,6 +2,7 @@ const cron = require("node-cron");
 const User = require("../models/User");
 const Submission = require("../models/Submission");
 const { sendMonthlyDigestEmail } = require("./emailService");
+const { getProfile } = require("./mistakeStore");
 
 function getPreviousMonthRange() {
   const now = new Date();
@@ -53,7 +54,12 @@ async function buildMonthlySummary(user, range) {
     { date: range.monthLabel, count: submissions.length }
   );
 
+  // The month's failed submits, filed by mistake memory. Optional: the digest goes out without it.
+  const days = Math.round((range.end - range.start) / 86400000);
+  const mistakes = await getProfile(user.username, { until: new Date(range.end.getTime() - 1), days }).catch(() => null);
+
   return {
+    mistakes,
     monthLabel: range.monthLabel,
     totalSolved: submissions.length,
     activeDays: dailyCounts.length,
