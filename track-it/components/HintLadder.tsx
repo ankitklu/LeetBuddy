@@ -55,6 +55,8 @@ export default function HintLadder({ username, problem }: Props) {
   const [confirmLevel, setConfirmLevel] = useState<number | null>(null)
   const [revealing, setRevealing] = useState<number | null>(null)
   const [openLevel, setOpenLevel] = useState<number | null>(null)
+  // Hints that were tuned to the user's mistake profile, by level (this panel session only).
+  const [tuned, setTuned] = useState<Record<number, string>>({})
 
   const slug = problem.slug
 
@@ -79,6 +81,7 @@ export default function HintLadder({ username, problem }: Props) {
     setState(null)
     setConfirmLevel(null)
     setOpenLevel(null)
+    setTuned({})
     load()
   }, [load])
 
@@ -105,6 +108,7 @@ export default function HintLadder({ username, problem }: Props) {
       if (!res.ok) throw new Error(await readError(res))
       const data = await res.json()
       setState({ score: data.score, startingScore: data.startingScore, revealed: data.revealed, levels: data.levels })
+      if (data.personalizedFor) setTuned((t) => ({ ...t, [level]: data.personalizedFor }))
       setOpenLevel(level)
     } catch (err: any) {
       setError(err.message || "Could not get a hint")
@@ -258,6 +262,9 @@ export default function HintLadder({ username, problem }: Props) {
                       ))}
                     </ol>
                   ) : null}
+                  {tuned[lvl.level] && (
+                    <p className="mt-2 text-[11px] text-amber-300/90">Tuned to your mistake profile: {tuned[lvl.level]}</p>
+                  )}
                 </div>
               )}
             </li>

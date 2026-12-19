@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { API_BASE_URL } from "~lib/api"
+import MistakeProfile from "~components/MistakeProfile"
 import { BarChart2, Calendar, Clock, Code, TrendingUp, Award, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface Submission {
@@ -233,6 +234,8 @@ export default function StatsTab({ username }: StatsTabProps) {
         </div>
         <h3 className="text-base font-semibold text-white">Statistics</h3>
       </div>
+
+      <MistakeProfile username={username} />
 
       {/* Heatmap */}
       <div className="bg-gray-800/30 rounded-lg p-3 border border-gray-700/50 space-y-3">

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import { API_BASE_URL } from "~lib/api"
 import { fetchLiveContext } from "~lib/liveContext"
-import { Bug, Loader2, AlertCircle, X, MapPin, HelpCircle, Gauge } from "lucide-react"
+import { type FiledMistake, filedSummary } from "~lib/mistakes"
+import { Bug, Loader2, AlertCircle, X, MapPin, HelpCircle, Gauge, BookMarked } from "lucide-react"
 
 export const EXPLAINABLE_VERDICTS = ["Wrong Answer", "Time Limit Exceeded", "Runtime Error", "Memory Limit Exceeded"]
 
@@ -49,9 +50,13 @@ function Field({ label, value, tone = "gray" }: { label: string; value?: string;
 type Props = {
   failure: FailedRun
   onDismiss: () => void
+  username?: string
+  // How this failed submit was filed in the mistake profile, once it is.
+  filed?: FiledMistake | null
+  onFiled?: (filed: FiledMistake) => void
 }
 
-export default function FailureExplainer({ failure, onDismiss }: Props) {
+export default function FailureExplainer({ failure, onDismiss, username, filed, onFiled }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [result, setResult] = useState<Explanation | null>(null)
@@ -83,6 +88,8 @@ export default function FailureExplainer({ failure, onDismiss }: Props) {
         body: JSON.stringify({
           verdict: failure.verdict,
           source: failure.source,
+          username,
+          slug: failure.slug,
           title: failure.title || live?.title || "",
           description: live?.description || "",
           code,
@@ -93,6 +100,7 @@ export default function FailureExplainer({ failure, onDismiss }: Props) {
       const data = await res.json().catch(() => null)
       if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`)
       setResult(data.explanation)
+      if (data.filed) onFiled?.(data.filed)
     } catch (err: any) {
       setError(err.message || "Could not explain this failure")
     } finally {
@@ -120,6 +128,17 @@ export default function FailureExplainer({ failure, onDismiss }: Props) {
       </header>
 
       {passed && <p className="text-xs text-gray-400 mb-2">{passed}</p>}
+
+      {filed && (
+        <div className="mb-2 flex items-start gap-2 rounded-md border border-amber-500/25 bg-amber-500/5 px-2 py-1.5 text-xs text-amber-100">
+          <BookMarked size={13} className="mt-0.5 shrink-0 text-amber-300" />
+          <div className="min-w-0">
+            <div>{filedSummary(filed)}</div>
+            {filed.reason && <div className="text-amber-200/70 mt-0.5">{filed.reason}</div>}
+            <div className="text-[10px] text-gray-500 mt-0.5">Saved to your mistake profile (Stats tab).</div>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-2 mb-3">
         <Field label="Failing input" value={details.input} />
